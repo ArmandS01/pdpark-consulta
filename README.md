@@ -20,3 +20,12 @@ aunque se abra sin enlace.
 - Crea una cuenta por estacionamiento en Supabase › Authentication › Users › Add user (con "Auto Confirm User").
 - Desactiva el registro libre: Authentication › Sign In / Providers › "Allow new users to sign up".
 - Cada cuenta solo puede ver y cambiar sus propias filas.
+
+## App de Android "PD Park Consulta"
+`.github/workflows/apk.yml` compila `consulta.html` como app de Android (se instala aparte de PD Park).
+
+Configura en este repositorio (Settings › Secrets and variables › Actions):
+- `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Secrets o Variables): la app ya trae el proyecto y solo pide correo y contraseña.
+- `KEYSTORE_BASE64` y `KEYSTORE_PASSWORD` (Secrets, los mismos de PD Park): el APK sale firmado y se actualiza sin desinstalar.
+
+Cada cambio en `main` publica el APK en **Releases** (`pd-park-consulta.apk`).
