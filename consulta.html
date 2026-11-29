@@ -66,6 +66,16 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.ghost{color:var(--ink)}}
 .msg{font-size:14px;margin:8px 0 0}.msg.bad{color:var(--bad)}
 .links{display:flex;gap:8px}.links .btn{flex:1}
+details.cut{border-top:1px solid var(--line);padding:10px 0}details.cut:first-child{border-top:0}
+details.cut summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+details.cut summary::-webkit-details-marker{display:none}
+details.cut summary b{font:700 24px/1 var(--num);font-variant-numeric:tabular-nums;color:var(--brand);grid-row:1/3;grid-column:2}
+details.cut summary span{font-weight:600}details.cut summary small{color:var(--muted);font-size:13px}
+details.cut[open] summary{margin-bottom:8px}
+.crow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.crow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chead{font:700 12px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
+.ctot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-weight:700}.ctot b{font:700 30px/1 var(--num);color:var(--brand)}
+.cveh{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cveh b{display:block;font-size:14px}.cveh span{display:block;color:var(--muted)}
 </style>
 
 </head><body>
@@ -152,6 +162,12 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-
       <p class="note" id="penNote"></p>
     </section>
 
+    <section class="card" style="margin-top:14px">
+      <h2>Cortes</h2>
+      <p class="note" id="cutsNote" style="margin-top:0">Los últimos 30 cortes. Toca uno para ver el reporte; los extendidos traen el detalle de cada vehículo.</p>
+      <div id="cutsList"></div>
+    </section>
+
     <div class="links" style="margin-top:14px">
       <button class="btn ghost" type="button" id="refresh">Actualizar ahora</button>
       <button class="btn ghost" type="button" id="logout">Salir</button>
@@ -221,6 +237,55 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-
     ds.forEach(function(d,i){var c=document.createElement('div');c.className='col'+(i===ds.length-1?' today':'');c.style.height=Math.max(2,pv[i]/pmx*100)+'%';c.title=new Date(d.s).toLocaleDateString('es-MX')+': '+money(pv[i]);pb.appendChild(c);var a=document.createElement('span');a.textContent=(n<=7||i%5===0)?DAYS[new Date(d.s).getDay()]+(n>7?new Date(d.s).getDate():''):'';pa.appendChild(a)});
     $('penNote').textContent=!hasPen?'Para ver las pensiones, actualiza PD Park en el teléfono a la versión más reciente.':(pm>0?'Dinero de pensiones por día ('+(per===1?'últimos 7 días':'últimos '+n+' días')+').':'No se cobraron mensualidades en este periodo.');
   }
+  /* ---------- cortes ---------- */
+  var cutsData=null,cutsTimer=null;
+  var fdt=function(ms){return ms?new Date(ms).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—'};
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+  function demoCuts(){
+    var n=Date.now();
+    return [{at:n-86400000,from:n-2*86400000,partial:false,ext:true,title:'Corte del día (total extendido)',total:1180,inside:3,
+      rows:[['Entradas','',1],['Total de entradas','52'],['Auto','40'],['Moto','12'],['Salidas y cobro','',1],['Salidas','49'],['Vehículos','$1,080.00'],['Baño','$100.00']],
+      detail:[{id:'A-00101',p:'ABC123',ty:'Auto',pl:0,i:n-26*3600000,o:n-25*3600000,m:20,ci:'Luis',co:'Luis'},{id:'M-00102',p:'XYZ99',ty:'Moto',pl:1,i:n-27*3600000,o:n-24.5*3600000,m:50,ci:'Ana',co:'Luis'}]},
+      {at:n-3*3600000,from:n-86400000,partial:true,title:'Corte del día (parcial)',total:420,inside:7,rows:[['Salidas','18'],['Vehículos','$380.00'],['Baño','$40.00']]}];
+  }
+  function renderCuts(){
+    var box=$('cutsList');box.innerHTML='';
+    var list=(cutsData||[]).slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
+    if(!list.length){box.appendChild(el('p','note','Todavía no hay cortes. Aparecen aquí cuando se hace un corte en PD Park (con "Enviar estadísticas en vivo" activado).'));return}
+    list.forEach(function(c){
+      var d=el('details','cut'),s=el('summary');
+      s.appendChild(el('span',null,c.title||('Corte '+(c.partial?'parcial':'total'))));
+      s.appendChild(el('b',null,money(c.total||0)));
+      s.appendChild(el('small',null,fdt(c.at)+(c.detail&&c.detail.length?' · '+c.detail.length+' vehículos':'')));
+      d.appendChild(s);
+      d.appendChild(el('p','note','Periodo: '+(c.from?fdt(c.from):'inicio')+' a '+fdt(c.at)));
+      (c.rows||[['Salidas',String(c.count||0)]]).forEach(function(r){
+        if(r[2])d.appendChild(el('div','chead',r[0]));
+        else{var w=el('div','crow');w.appendChild(el('span',null,r[0]));w.appendChild(el('b',null,r[1]));d.appendChild(w)}
+      });
+      var t=el('div','ctot');t.appendChild(el('span',null,'Total cobrado'));t.appendChild(el('b',null,money(c.total||0)));d.appendChild(t);
+      if(c.inside!==undefined)d.appendChild(el('p','note',c.inside+' vehículos dentro al hacer el corte.'));
+      if(c.detail&&c.detail.length){
+        d.appendChild(el('div','chead','Detalle de vehículos ('+c.detail.length+')'));
+        c.detail.forEach(function(v){
+          var r=el('div','cveh');
+          r.appendChild(el('b',null,v.id+'  '+(v.p||'sin placa')));
+          r.appendChild(el('span',null,(v.ty||'')+(v.pl?' (todo el día)':'')+(v.pn?' · Pensión: '+v.pn:'')+(v.f?' · con foto':'')));
+          r.appendChild(el('span',null,'Entrada: '+fdt(v.i)+(v.ci?' ('+v.ci+')':'')+' · Salida: '+(v.o?fdt(v.o)+(v.co?' ('+v.co+')':''):'sigue dentro')+' · '+money(v.m||0)));
+          d.appendChild(r);
+        });
+      }else if(c.detailCut){d.appendChild(el('p','note','El detalle de este corte no se envió porque era muy grande. Consúltalo en el teléfono.'))}
+      box.appendChild(d);
+    });
+  }
+  function fetchCuts(){
+    var c=ls();if(demo||!c.rt)return Promise.resolve();
+    return token(c).then(function(tk){
+      return fx(base(c)+'/rest/v1/live_stats?select=data&device=eq.'+encodeURIComponent((c.dev||'principal')+'#cortes')+'&limit=1',{headers:{apikey:c.key,Authorization:'Bearer '+tk}});
+    }).then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(rows){
+      cutsData=rows&&rows.length&&rows[0].data?rows[0].data.cuts||[]:[];renderCuts();
+    }).catch(function(){if(!cutsData){$('cutsList').innerHTML='';$('cutsList').appendChild(el('p','note','No se pudieron cargar los cortes. Se vuelve a intentar en un momento.'))}});
+  }
   function setLive(ok,txt){$('live').className='live'+(ok?' ok':'');$('liveTxt').textContent=txt}
   function age(){if(demo){setLive(true,'Ejemplo');return}if(!data)return;var s=Math.max(0,Math.round((Date.now()-data.at)/1000)),t=s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h';
     var stale=Date.now()-lastOk>20000;setLive(!stale&&s<3600,stale?'Sin conexión':'En vivo · hace '+t)}
@@ -244,8 +309,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-
       data=rows[0].data;data.at=data.at||new Date(rows[0].updated_at).getTime();render();age();
     }).catch(function(e){busy=false;if(e&&(e.code===400||e.code===401||e.code===403)){showLogin('La sesión caducó. Vuelve a conectar.')}else setLive(false,e&&e.code===404?'Falta la tabla live_stats':'Sin conexión')});
   }
-  function start(){stop();fetchNow();timer=setInterval(fetchNow,5000);tick=setInterval(age,1000)}
-  function stop(){clearInterval(timer);clearInterval(tick)}
+  function start(){stop();fetchNow();fetchCuts();timer=setInterval(fetchNow,5000);tick=setInterval(age,1000);cutsTimer=setInterval(fetchCuts,60000)}
+  function stop(){clearInterval(timer);clearInterval(tick);clearInterval(cutsTimer)}
 
   function showBoard(){$('login').hidden=true;$('board').hidden=false}
   function showLogin(msg){stop();$('board').hidden=true;$('login').hidden=false;var c=ls();
@@ -260,9 +325,9 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-
       c.at=j.access_token;c.rt=j.refresh_token;c.exp=Date.now()+(j.expires_in||3600)*1000;lsSet(c);$('fPass').value='';demo=false;showBoard();setLive(false,'Conectando…');start();
     }).catch(function(er){m.className='msg bad';m.textContent=er&&er.code?'Correo o contraseña incorrectos.':'No hay conexión o la dirección no es correcta.'});
   });
-  $('demoBtn').onclick=function(){demo=true;data=demoData();showBoard();render();age()};
-  $('refresh').onclick=function(){if(demo){data=demoData();render()}else fetchNow()};
-  $('logout').onclick=function(){var c=ls();lsSet({url:c.url,key:c.key,email:c.email,dev:c.dev});demo=false;data=null;showLogin('')};
+  $('demoBtn').onclick=function(){demo=true;data=demoData();cutsData=demoCuts();showBoard();render();renderCuts();age()};
+  $('refresh').onclick=function(){if(demo){data=demoData();render()}else{fetchNow();fetchCuts()}};
+  $('logout').onclick=function(){var c=ls();lsSet({url:c.url,key:c.key,email:c.email,dev:c.dev});demo=false;data=null;cutsData=null;$('cutsList').innerHTML='';showLogin('')};
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){per=+b.getAttribute('data-per');Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&!demo&&ls().rt)fetchNow()});
 
@@ -275,7 +340,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-
     c.url=o.u;c.key=o.k;if(o.d)c.dev=o.d;lsSet(c);
     try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   })();
-  if(/[#&]demo\b/.test(location.hash)){demo=true;data=demoData();showBoard();render();age()}
+  if(/[#&]demo\b/.test(location.hash)){demo=true;data=demoData();cutsData=demoCuts();showBoard();render();renderCuts();age()}
   else if(ls().rt){showBoard();setLive(false,'Conectando…');start()}
   else showLogin('');
 })();
