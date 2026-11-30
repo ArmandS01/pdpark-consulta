@@ -75,6 +75,11 @@ details.cut[open] summary{margin-bottom:8px}
 .crow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.crow b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .chead{font:700 12px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
 .ctot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-weight:700}.ctot b{font:700 30px/1 var(--num);color:var(--brand)}
+.pen{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.pen:last-child{border-bottom:0}
+.pen b{font-size:15px}.pen .pl{color:var(--muted);font-weight:600;letter-spacing:.03em}.pen small{grid-column:1/3;color:var(--muted)}
+.pen .st{justify-self:end;align-self:start;font:700 12px/1 var(--font);padding:5px 8px;border-radius:999px;white-space:nowrap}
+.st.ok{background:var(--brand-soft);color:var(--brand)}.st.pron{background:#fff3cc;color:#7a5a00}.st.venc{background:var(--bad);color:#fff}
+.pen .in{color:var(--brand);font-weight:700}
 .cveh{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cveh b{display:block;font-size:14px}.cveh span{display:block;color:var(--muted)}
 </style>
 
@@ -160,6 +165,8 @@ details.cut[open] summary{margin-bottom:8px}
       <div class="cols" id="penChart" role="img" aria-label="Pensiones cobradas por día" style="margin-top:12px"></div>
       <div class="axis" id="penAxis"></div>
       <p class="note" id="penNote"></p>
+      <div class="chead" id="penListT" style="margin-top:14px">Pensionados</div>
+      <div id="penList"></div>
     </section>
 
     <section class="card" style="margin-top:14px">
@@ -194,7 +201,13 @@ details.cut[open] summary{margin-bottom:8px}
       var occ=[];for(h=0;h<24;h++){var x=Math.max(0,Math.round(14*Math.exp(-Math.pow((h-13)/4.2,2))*f+(h>=8&&h<=20?2:0)));occ.push(k===0&&h>new Date().getHours()?0:x)}
       var en=k===0?Math.round(ent*0.6):ent;var pn=(k%9===2)?2:((k%6===1)?1:0);days.push({s:d.getTime(),pen:pn*500,penN:pn,ent:en,sal:k===0?Math.round(sal*0.5):sal,veh:Math.round(sal*(k===0?0.5:1)*24),bat:Math.round(sal*0.5*3.5),types:{Auto:Math.round(en*0.72),Moto:Math.round(en*0.22),Camioneta:en-Math.round(en*0.72)-Math.round(en*0.22)},occ:occ});
     }
-    return {v:1,name:'Estacionamiento Centro',at:Date.now(),days:days,inside:9,insideTypes:{Auto:6,Moto:2,Camioneta:1},pens:{ok:14,ve:3}};
+    return {v:1,name:'Estacionamiento Centro',at:Date.now(),days:days,inside:9,insideTypes:{Auto:6,Moto:2,Camioneta:1},pens:{ok:4,ve:2,list:(function(){var D=86400000,t=Date.now();return [
+      {n:'Juan Pérez',pl:'ABC-123',k:'venc',u:t-3*D,pa:t-33*D,am:500},
+      {n:'María López',pl:'XYZ-987',k:'nopay',u:0},
+      {n:'Taller El Güero',pl:'JKL-456, MNO-321',k:'pron',u:t+2*D,pa:t-28*D,am:900,m:1,ins:1},
+      {n:'Ana Torres',pl:'MOTO-55',k:'ok',u:t+18*D,pa:t-12*D,am:350,ins:1},
+      {n:'Carlos Ruiz',pl:'PQR-741',k:'ok',u:t+25*D,pa:t-5*D,am:500},
+      {n:'Laura Méndez',pl:'STU-852',k:'ok',u:t+29*D,pa:t-1*D,am:1000,m:2}]})()}};
   }
 
   /* ---------- pantalla ---------- */
@@ -236,6 +249,26 @@ details.cut[open] summary{margin-bottom:8px}
     var pv=ds.map(function(d){return d.pen||0}),pmx=Math.max.apply(null,pv.concat([1])),pb=$('penChart'),pa=$('penAxis');pb.innerHTML='';pa.innerHTML='';
     ds.forEach(function(d,i){var c=document.createElement('div');c.className='col'+(i===ds.length-1?' today':'');c.style.height=Math.max(2,pv[i]/pmx*100)+'%';c.title=new Date(d.s).toLocaleDateString('es-MX')+': '+money(pv[i]);pb.appendChild(c);var a=document.createElement('span');a.textContent=(n<=7||i%5===0)?DAYS[new Date(d.s).getDay()]+(n>7?new Date(d.s).getDate():''):'';pa.appendChild(a)});
     $('penNote').textContent=!hasPen?'Para ver las pensiones, actualiza PD Park en el teléfono a la versión más reciente.':(pm>0?'Dinero de pensiones por día ('+(per===1?'últimos 7 días':'últimos '+n+' días')+').':'No se cobraron mensualidades en este periodo.');
+    // Lista de pensionados: vencidas y sin pago primero, luego por vencer y vigentes
+    var pl=$('penList');pl.innerHTML='';var L=data.pens&&data.pens.list;
+    $('penListT').style.display=hasPen?'':'none';
+    if(hasPen&&!L)pl.appendChild(el('p','note','Para ver la lista de pensionados, actualiza PD Park en el teléfono a la versión más reciente.'));
+    else if(L&&!L.length)pl.appendChild(el('p','note','No hay pensionados registrados.'));
+    else if(L){
+      var ord={venc:0,nopay:0,pron:1,ok:2},D=86400000,fd=function(ms){return new Date(ms).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})};
+      L.slice().sort(function(a,b){return (ord[a.k]-ord[b.k])||((a.u||0)-(b.u||0))}).forEach(function(p){
+        var r=el('div','pen'),nm=el('div');nm.appendChild(el('b',null,p.n||'Sin nombre'));
+        if(p.pl){nm.appendChild(document.createElement('br'));nm.appendChild(el('span','pl',p.pl))}
+        r.appendChild(nm);
+        var d=p.u?Math.ceil((p.u-Date.now())/D):0,
+            st=p.k==='nopay'?['venc','Sin pago']:p.k==='venc'?['venc','Vencida']:p.k==='pron'?['pron',d<=1?'Vence mañana':'Vence en '+d+' días']:['ok','Vigente'];
+        r.appendChild(el('span','st '+st[0],st[1]));
+        var inf=p.k==='nopay'?'Todavía no ha pagado':(p.k==='venc'?'Venció el '+fd(p.u):'Vigente hasta el '+fd(p.u));
+        if(p.pa)inf+=' · Último pago: '+money(p.am||0)+((p.m||1)>1?' ('+p.m+' meses)':'')+' el '+fd(p.pa);
+        var sm=el('small',null,inf+(p.ins?' · ':''));if(p.ins)sm.appendChild(el('span','in','Dentro ahora'));r.appendChild(sm);
+        pl.appendChild(r);
+      });
+    }
   }
   /* ---------- cortes ---------- */
   var cutsData=null,cutsTimer=null;
