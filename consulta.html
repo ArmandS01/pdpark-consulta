@@ -172,7 +172,24 @@ details.cut[open] summary{margin-bottom:8px}
     <section class="card" style="margin-top:14px">
       <h2>Cortes</h2>
       <p class="note" id="cutsNote" style="margin-top:0">Los últimos 30 cortes. Toca uno para ver el reporte; los extendidos traen el detalle de cada vehículo.</p>
+      <div class="links" style="margin:0 0 12px">
+        <button class="btn" type="button" id="cutXlsx">Respaldar cortes en Excel</button>
+        <button class="btn ghost" type="button" id="cutShare" hidden>Compartir o guardar en Drive…</button>
+      </div>
+      <p class="note" id="cutArch" style="margin-top:0"></p>
+      <p class="msg" id="cutMsg" role="status" style="margin:0 0 10px"></p>
       <div id="cutsList"></div>
+    </section>
+
+    <section class="card" style="margin-top:14px" id="bkCard">
+      <h2>Respaldo</h2>
+      <p class="note" style="margin-top:0">Guarda una copia de todo lo que ves aquí (días, pensionados y cortes con su detalle) en este teléfono o computadora. El archivo queda en Descargas.</p>
+      <div class="links" style="margin-top:10px">
+        <button class="btn" type="button" id="bkXlsx">Descargar Excel</button>
+        <button class="btn ghost" type="button" id="bkJson">Copia completa (.json)</button>
+        <button class="btn ghost" type="button" id="bkShare" hidden>Compartir o guardar en Drive…</button>
+      </div>
+      <p class="msg" id="bkMsg" role="status"></p>
     </section>
 
     <div class="links" style="margin-top:14px">
@@ -316,7 +333,7 @@ details.cut[open] summary{margin-bottom:8px}
     return token(c).then(function(tk){
       return fx(base(c)+'/rest/v1/live_stats?select=data&device=eq.'+encodeURIComponent((c.dev||'principal')+'#cortes')+'&limit=1',{headers:{apikey:c.key,Authorization:'Bearer '+tk}});
     }).then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(rows){
-      cutsData=rows&&rows.length&&rows[0].data?rows[0].data.cuts||[]:[];renderCuts();
+      cutsData=rows&&rows.length&&rows[0].data?rows[0].data.cuts||[]:[];archAdd(cutsData);renderCuts();
     }).catch(function(){if(!cutsData){$('cutsList').innerHTML='';$('cutsList').appendChild(el('p','note','No se pudieron cargar los cortes. Se vuelve a intentar en un momento.'))}});
   }
   function setLive(ok,txt){$('live').className='live'+(ok?' ok':'');$('liveTxt').textContent=txt}
@@ -358,6 +375,99 @@ details.cut[open] summary{margin-bottom:8px}
       c.at=j.access_token;c.rt=j.refresh_token;c.exp=Date.now()+(j.expires_in||3600)*1000;lsSet(c);$('fPass').value='';demo=false;showBoard();setLive(false,'Conectando…');start();
     }).catch(function(er){m.className='msg bad';m.textContent=er&&er.code?'Correo o contraseña incorrectos.':'No hay conexión o la dirección no es correcta.'});
   });
+
+  /* ---------- respaldo (Excel / JSON) ---------- */
+  var XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  function bkSay(t,bad){var m=$('bkMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')}
+  function ymd(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function fname(ext){var n=String((data&&data.name)||'PD Park').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');return 'PDPark-respaldo-'+(n||'estacionamiento')+'-'+ymd()+'.'+ext}
+  function loadXlsx(){if(window.XLSX)return Promise.resolve();return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=XLSX_URL;sc.onload=function(){window.XLSX?ok():no()};sc.onerror=no;document.head.appendChild(sc)})}
+  function fresh(){return demo?Promise.resolve():Promise.all([fetchNow(),fetchCuts()]).catch(function(){})}
+  var D2=function(ms){return ms?new Date(ms):''};
+  var PEN_ST={venc:'Vencida',nopay:'Sin pago',pron:'Por vencer',ok:'Vigente'};
+  function sheets(){
+    var d=data||{},days=(d.days||[]).slice().reverse(),L=(d.pens&&d.pens.list)||[],cuts=(demo?(cutsData||[]):archGet().length?archGet():(cutsData||[])).slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
+    var res=[['Estacionamiento',d.name||''],['Respaldo hecho el',new Date()],['Datos actualizados el',D2(d.at)],['Vehículos dentro',d.inside||0]];
+    Object.keys(d.insideTypes||{}).forEach(function(k){res.push(['  '+k,d.insideTypes[k]])});
+    if(d.pens){res.push(['Pensiones vigentes',d.pens.ok]);res.push(['Pensiones vencidas o sin pago',d.pens.ve])}
+    var dias=[['Fecha','Entradas','Salidas','Vehículos ($)','Baño ($)','Total ($)','Pensiones ($)','Mensualidades']];
+    days.forEach(function(x){dias.push([D2(x.s),x.ent||0,x.sal||0,x.veh||0,x.bat||0,(x.veh||0)+(x.bat||0),x.pen||0,x.penN||0])});
+    var tipos=[['Fecha','Tipo','Entradas']];days.forEach(function(x){Object.keys(x.types||{}).forEach(function(t){tipos.push([D2(x.s),t,x.types[t]])})});
+    var pen=[['Nombre','Placas','Estado','Vigente hasta','Último pago','Monto último pago ($)','Meses pagados','Dentro ahora']];
+    L.forEach(function(p){pen.push([p.n||'',p.pl||'',PEN_ST[p.k]||p.k||'',D2(p.u),D2(p.pa),p.am||0,p.m||(p.pa?1:''),p.ins?'Sí':'No'])});
+    var cor=[['Fecha del corte','Corte','Tipo','Desde','Total cobrado ($)','Vehículos dentro','Vehículos en el detalle']],det=[['Fecha del corte','Boleto','Placa','Tipo','Todo el día','Pensión','Entrada','Cajero entrada','Salida','Cajero salida','Cobro ($)']],ren=[['Fecha del corte','Concepto','Valor']];
+    cuts.forEach(function(c){
+      cor.push([D2(c.at),c.title||'',c.partial?'Parcial':'Total'+(c.ext?' extendido':''),D2(c.from),c.total||0,c.inside===undefined?'':c.inside,(c.detail||[]).length]);
+      (c.rows||[]).forEach(function(r){ren.push([D2(c.at),(r[2]?'— ':'')+r[0],r[2]?'':r[1]])});
+      (c.detail||[]).forEach(function(v){det.push([D2(c.at),v.id||'',v.p||'',v.ty||'',v.pl?'Sí':'',v.pn||'',D2(v.i),v.ci||'',v.o?D2(v.o):'Sigue dentro',v.co||'',v.m||0])});
+    });
+    return [['Resumen',res,[30,22]],['Días',dias,[14,10,10,14,12,12,14,14]],['Tipos por día',tipos,[14,16,10]],['Pensionados',pen,[26,20,14,16,16,20,14,12]],['Cortes',cor,[20,34,18,20,18,16,20]],['Reporte de cortes',ren,[20,30,16]],['Detalle de cortes',det,[20,12,14,12,12,16,20,16,20,16,12]]];
+  }
+  function blobXlsx(){
+    var wb=XLSX.utils.book_new();
+    sheets().forEach(function(sh){var ws=XLSX.utils.aoa_to_sheet(sh[1],{cellDates:true,dateNF:'dd/mm/yyyy hh:mm'});ws['!cols']=sh[2].map(function(w){return {wch:w}});if(sh[0]==='Días'||sh[0]==='Tipos por día'){for(var r=1;r<sh[1].length;r++){var c=ws[XLSX.utils.encode_cell({r:r,c:0})];if(c)c.z='dd/mm/yyyy'}}XLSX.utils.book_append_sheet(wb,ws,sh[0])});
+    var out=XLSX.write(wb,{bookType:'xlsx',type:'array',cellDates:true});
+    return new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  function blobJson(){return new Blob([JSON.stringify({tipo:'PD Park · respaldo de consulta',hecho:new Date().toISOString(),estacionamiento:(data&&data.name)||'',datos:data,cortes:demo?(cutsData||[]):(archGet().length?archGet():(cutsData||[]))},null,1)],{type:'application/json'})}
+  function save(blob,name){var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000)}
+  function make(kind){
+    if(!data){bkSay('Todavía no hay datos para respaldar. Espera a que carguen.',true);return Promise.reject()}
+    bkSay('Preparando el respaldo…');
+    return fresh().then(function(){
+      if(kind==='json')return {blob:blobJson(),name:fname('json')};
+      return loadXlsx().then(function(){return {blob:blobXlsx(),name:fname('xlsx')}},function(){throw 'xlsx'});
+    }).catch(function(e){bkSay(e==='xlsx'?'No se pudo preparar el Excel (revisa la conexión). Puedes descargar la copia .json.':'No se pudo preparar el respaldo. Intenta de nuevo.',true);throw e});
+  }
+  $('bkXlsx').onclick=function(){make('xlsx').then(function(f){save(f.blob,f.name);bkSay('Listo: se descargó «'+f.name+'».')},function(){})};
+  $('bkJson').onclick=function(){make('json').then(function(f){save(f.blob,f.name);bkSay('Listo: se descargó «'+f.name+'».')},function(){})};
+  try{var tf=new File(['x'],'x.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(navigator.canShare&&navigator.canShare({files:[tf]}))$('bkShare').hidden=false}catch(e){}
+  $('bkShare').onclick=function(){make('xlsx').then(function(f){var file=new File([f.blob],f.name,{type:f.blob.type});return navigator.share({files:[file],title:f.name}).then(function(){bkSay('Listo.')})},function(){}).catch(function(e){if(e&&e.name==='AbortError')bkSay('');})};
+
+  /* ---------- respaldo de cortes: se guardan en este dispositivo todos los que se han visto (no solo los últimos 30) ---------- */
+  function archKey(){var c=ls();return 'pdpark:cortes:'+base(c)+'|'+(c.dev||'principal')}
+  function archGet(){if(demo)return (cutsData||[]).slice();try{return JSON.parse(localStorage.getItem(archKey())||'[]')}catch(e){return []}}
+  function archAdd(list){
+    if(demo||!list||!list.length)return;var a=archGet(),seen={};a.forEach(function(c){seen[c.at]=1});
+    list.forEach(function(c){if(c&&c.at&&!seen[c.at]){a.push(c);seen[c.at]=1}else if(c&&c.at){for(var i=0;i<a.length;i++)if(a[i].at===c.at){a[i]=c;break}}});
+    a.sort(function(x,y){return (y.at||0)-(x.at||0)});
+    for(var n=a.length;n>0;n=Math.floor(n*0.8)){try{localStorage.setItem(archKey(),JSON.stringify(a.slice(0,n)));break}catch(e){}}
+    archNote();
+  }
+  function archNote(){var a=archGet(),t=$('cutArch');if(!t)return;
+    t.textContent=a.length?('Guardados en este '+(/Mobi|Android|iPhone/i.test(navigator.userAgent)?'teléfono':'equipo')+': '+a.length+' cortes'+(a.length>1?' (del '+new Date(a[a.length-1].at).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})+' al '+new Date(a[0].at).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})+')':'')+'. Cada vez que abres esta página se guardan los nuevos, así el respaldo no se limita a los últimos 30.'):''}
+  function cutName(c,used){var b=new Date(c.at).toLocaleString('es-MX',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).replace(/[\\\/\?\*\[\]:]/g,'.').replace(/\s+/g,' ').slice(0,26),n=b,k=2;while(used[n])n=b+' ('+(k++)+')';used[n]=1;return n}
+  function cutsBlob(list){
+    var wb=XLSX.utils.book_new(),addS=function(name,rows,cols,dateCols){var ws=XLSX.utils.aoa_to_sheet(rows,{cellDates:true,dateNF:'dd/mm/yyyy hh:mm'});ws['!cols']=cols.map(function(w){return {wch:w}});XLSX.utils.book_append_sheet(wb,ws,name)};
+    var sum=[['Fecha del corte','Corte','Tipo','Desde','Total cobrado ($)','Vehículos dentro','Vehículos en el detalle']],det=[['Fecha del corte','Boleto','Placa','Tipo','Todo el día','Pensión','Entrada','Cajero entrada','Salida','Cajero salida','Cobro ($)']];
+    list.forEach(function(c){sum.push([D2(c.at),c.title||'',c.partial?'Parcial':'Total'+(c.ext?' extendido':''),D2(c.from),c.total||0,c.inside===undefined?'':c.inside,(c.detail||[]).length]);
+      (c.detail||[]).forEach(function(v){det.push([D2(c.at),v.id||'',v.p||'',v.ty||'',v.pl?'Sí':'',v.pn||'',D2(v.i),v.ci||'',v.o?D2(v.o):'Sigue dentro',v.co||'',v.m||0])})});
+    addS('Cortes',sum,[20,34,18,20,18,16,20]);
+    if(det.length>1)addS('Todos los vehículos',det,[20,12,14,12,12,16,20,16,20,16,12]);
+    var used={Cortes:1,'Todos los vehículos':1};
+    list.forEach(function(c){
+      var r=[[c.title||('Corte '+(c.partial?'parcial':'total'))],['Estacionamiento',(data&&data.name)||''],['Fecha del corte',D2(c.at)],['Periodo desde',c.from?D2(c.from):'inicio'],[]];
+      (c.rows||[]).forEach(function(x){r.push(x[2]?[x[0].toUpperCase()]:[x[0],x[1]])});
+      r.push([]);r.push(['TOTAL COBRADO',c.total||0]);if(c.inside!==undefined)r.push(['Vehículos dentro al hacer el corte',c.inside]);
+      if(c.detail&&c.detail.length){r.push([]);r.push(['DETALLE DE VEHÍCULOS ('+c.detail.length+')']);r.push(['Boleto','Placa','Tipo','Entrada','Cajero entrada','Salida','Cajero salida','Cobro ($)']);
+        c.detail.forEach(function(v){r.push([v.id||'',v.p||'',(v.ty||'')+(v.pl?' (todo el día)':'')+(v.pn?' · Pensión: '+v.pn:''),D2(v.i),v.ci||'',v.o?D2(v.o):'Sigue dentro',v.co||'',v.m||0])})}
+      else if(c.detailCut)r.push(['El detalle de este corte no se envió porque era muy grande. Consúltalo en el teléfono.']);
+      addS(cutName(c,used),r,[34,16,22,18,16,18,16,12]);
+    });
+    return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array',cellDates:true})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  function cutSay(t,bad){var m=$('cutMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')}
+  function cutMake(){
+    cutSay('Preparando el respaldo de cortes…');
+    return (demo?Promise.resolve():fetchCuts()).then(loadXlsx).then(function(){
+      var list=archGet();if(!list.length){cutSay('Todavía no hay cortes para respaldar.',true);throw 0}
+      list.sort(function(a,b){return (b.at||0)-(a.at||0)});
+      return {blob:cutsBlob(list),name:fname('xlsx').replace('respaldo','cortes'),n:list.length};
+    }).catch(function(e){if(e!==0)cutSay('No se pudo preparar el Excel (revisa la conexión e intenta de nuevo).',true);throw e});
+  }
+  $('cutXlsx').onclick=function(){cutMake().then(function(f){save(f.blob,f.name);cutSay('Listo: '+f.n+' cortes guardados en Descargas.')},function(){})};
+  try{if(!$('bkShare').hidden)$('cutShare').hidden=false}catch(e){}
+  $('cutShare').onclick=function(){cutMake().then(function(f){return navigator.share({files:[new File([f.blob],f.name,{type:f.blob.type})],title:f.name}).then(function(){cutSay('Listo.')})},function(){}).catch(function(e){if(e&&e.name==='AbortError')cutSay('')})};
   $('demoBtn').onclick=function(){demo=true;data=demoData();cutsData=demoCuts();showBoard();render();renderCuts();age()};
   $('refresh').onclick=function(){if(demo){data=demoData();render()}else{fetchNow();fetchCuts()}};
   $('logout').onclick=function(){var c=ls();lsSet({url:c.url,key:c.key,email:c.email,dev:c.dev});demo=false;data=null;cutsData=null;$('cutsList').innerHTML='';showLogin('')};
