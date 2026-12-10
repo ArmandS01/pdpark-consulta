@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PD Park · Sistema para estacionamientos en Android</title>
+<meta name="description" content="PD Park es una aplicación para administrar estacionamientos desde un teléfono o terminal Android: boletos, cobro, cortes, respaldo en la nube y cobro con Mercado Pago. Funciona sin internet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0f7a4c;--g2:#18a565;--deep:#073b27;--ink:#10201a;--mute:#4b5d56;--line:#dfe8e3;--soft:#eef6f1;--sun:#f6c445;--bg:#ffffff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+a{color:var(--g)}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.logo{display:flex;align-items:center;gap:10px;font:800 20px "Inter Tight",sans-serif;color:#fff;text-decoration:none}
+.logo b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#fff;color:var(--g);font-size:15px;line-height:1}
+.navlinks{display:flex;gap:22px;flex-wrap:wrap}
+.navlinks a{color:#d5efe2;text-decoration:none;font-weight:500;font-size:15px}
+.navlinks a:hover{color:#fff}
+.hero{background:var(--deep);color:#fff;padding-bottom:0;overflow:hidden}
+.heroGrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:end;padding-top:28px}
+.heroText{padding-bottom:72px}
+h1{font-size:clamp(38px,5.2vw,62px)}
+.lead{font-size:19px;color:#cfe9dc;margin:20px 0 28px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:12px;font-weight:600;text-decoration:none;font-size:16px}
+.btn.main{background:var(--sun);color:#2b2100}
+.btn.main:hover{background:#ffd666}
+.btn.line{border:1px solid #5f9c80;color:#fff}
+.btn.line:hover{border-color:#fff}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:36px;color:#cfe9dc;font-size:15px}
+.facts strong{display:block;color:#fff;font:700 26px "Inter Tight",sans-serif}
+.phones{position:relative;height:540px}
+.ph{position:absolute;bottom:-60px;width:min(46%,250px);border-radius:30px;background:#0b0f0d;padding:8px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.ph img{display:block;width:100%;border-radius:23px}
+.ph.a{left:4%;bottom:-20px;z-index:2}
+.ph.b{right:6%;bottom:-90px}
+section{padding-block:clamp(56px,7vw,96px)}
+h2{font-size:clamp(30px,3.6vw,44px);max-width:20em}
+.sub{color:var(--mute);font-size:18px;max-width:40em;margin:14px 0 0}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:44px;border-top:2px solid var(--ink)}
+.f{padding:24px 24px 26px 0;border-bottom:1px solid var(--line)}
+.f:nth-child(3n+2),.f:nth-child(3n){padding-left:24px;border-left:1px solid var(--line)}
+.f svg{width:30px;height:30px;color:var(--g)}
+.f h3{font-size:20px;margin:12px 0 6px}
+.f p{margin:0;color:var(--mute);font-size:16px}
+.band{background:var(--soft)}
+.show{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.show+.show{margin-top:72px}
+.show.rev .shots,.show.rev .posPic{order:-1}
+.shots{display:flex;gap:16px;justify-content:center}
+.shots .ph{position:static;width:min(48%,240px)}
+.show ul{margin:20px 0 0;padding:0;list-style:none}
+.show li{padding:10px 0 10px 30px;border-bottom:1px solid var(--line);position:relative}
+.show li::before{content:"";position:absolute;left:4px;top:19px;width:12px;height:12px;border-radius:50%;background:var(--g2)}
+.posPic{display:flex;justify-content:center}
+.posPic img{display:block;width:min(100%,380px);border-radius:24px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px}
+.step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.step .n{font:800 40px "Inter Tight",sans-serif;color:var(--g);line-height:1}
+.step h3{font-size:20px;margin:10px 0 6px}
+.step p{margin:0;color:var(--mute);font-size:16px}
+.contact{background:var(--deep);color:#fff}
+.contactGrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center}
+.contact .sub{color:#cfe9dc}
+.mail{background:#0c4d33;border-radius:18px;padding:28px}
+.mail span{display:block;color:#a9d6bf;font-size:15px}
+.mail a{display:block;color:#fff;font:700 clamp(22px,2.6vw,30px) "Inter Tight",sans-serif;margin:6px 0 18px;overflow-wrap:anywhere;text-decoration:none}
+.mail a:hover{text-decoration:underline}
+footer{background:#052b1c;color:#9cc4b0;font-size:14px;padding-block:24px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer a{color:#cfe9dc}
+@media(max-width:900px){
+.heroGrid,.show,.contactGrid{grid-template-columns:minmax(0,1fr)}
+.heroText{padding-bottom:8px}
+.phones{height:420px}
+.show.rev .shots,.show.rev .posPic{order:0}
+.feat{grid-template-columns:repeat(2,minmax(0,1fr))}
+.f:nth-child(3n+2),.f:nth-child(3n){padding-left:0;border-left:0}
+.f:nth-child(2n){padding-left:20px;border-left:1px solid var(--line)}
+.steps{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+.navlinks{display:none}
+.feat{grid-template-columns:minmax(0,1fr)}
+.f:nth-child(2n){padding-left:0;border-left:0}
+.phones{height:380px}
+.ph{width:52%}
+}
+</style>
+</head>
+<body>
+
+<header class="hero pad">
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="#"><b>PD</b>PD Park</a>
+      <div class="navlinks">
+        <a href="#funciones">Funciones</a>
+        <a href="#pos">POS y Android</a>
+        <a href="#cobro">Cobro con Mercado Pago</a>
+        <a href="#empezar">Cómo empezar</a>
+        <a href="#contacto">Contacto</a>
+      </div>
+    </nav>
+    <div class="heroGrid">
+      <div class="heroText">
+        <h1>Tu estacionamiento, completo en un teléfono Android</h1>
+        <p class="lead">PD Park registra entradas y salidas, imprime boletos, cobra en efectivo o con Mercado Pago y hace los cortes de caja. Funciona sin internet y respalda todo en la nube.</p>
+        <div class="cta">
+          <a class="btn main" href="#contacto">Solicitar una demostración</a>
+          <a class="btn line" href="#funciones">Ver funciones</a>
+        </div>
+        <div class="facts">
+          <div><strong>Sin internet</strong>trabaja todo el día</div>
+          <div><strong>10 MB</strong>aproximadamente</div>
+          <div><strong>Android</strong>teléfonos y terminales</div>
+        </div>
+      </div>
+      <div class="phones" aria-hidden="true">
+        <div class="ph a"><img src="img/inicio.jpg" alt=""></div>
+        <div class="ph b"><img src="img/corte.jpg" alt=""></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="funciones" class="pad">
+  <div class="wrap">
+    <h2>Todo lo que pasa en la caseta, ordenado y a la mano</h2>
+    <p class="sub">Pensado para que cualquier cajero lo use desde el primer día: botones grandes, pocos pasos y avisos claros.</p>
+    <div class="feat">
+      <div class="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M9 8h6M9 12h6M9 16h3"></path></svg><h3>Boletos en segundos</h3><p>Entrada de auto o moto con un toque, con clave automática o placa. Imprime en impresora Bluetooth o Wi‑Fi.</p></div>
+      <div class="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 7 4-14 3 7h4"></path></svg><h3>Sin internet</h3><p>Todo funciona en el teléfono aunque no haya señal. Cuando vuelve la conexión, se respalda solo.</p></div>
+      <div class="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-8 6 6 0 0 1 11.4 1.5A3.5 3.5 0 0 1 17.5 18z"></path></svg><h3>Respaldo en la nube</h3><p>Si se pierde o cambia el teléfono, recuperas boletos, pensiones y cortes con tu cuenta.</p></div>
+      <div class="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path></svg><h3>Cortes por WhatsApp y PDF</h3><p>Corte parcial o total con un toque, listo para compartir con el dueño o el encargado.</p></div>
+      <div class="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg><h3>Gráficas y estadísticas</h3><p>Entradas y ocupación por día y por hora, para saber cuándo se llena y planear turnos.</p></div>
+      <div class="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><h3>Pensiones y todo el día</h3><p>Pensiones mensuales con aviso de vencimiento y boletos de tarifa por día.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="pos" class="pad band">
+  <div class="wrap show rev">
+    <div>
+      <h2>Funciona en terminales POS y en teléfonos Android</h2>
+      <p class="sub">PD Park se instala en terminales punto de venta (POS) Android con impresora integrada y en cualquier teléfono Android. Es la misma app con las mismas funciones: eliges el equipo que mejor le queda a tu caseta.</p>
+      <ul>
+        <li><strong>En POS:</strong> imprime el boleto con código QR en la impresora integrada, y la salida se cobra leyendo ese QR con la cámara.</li>
+        <li><strong>En teléfono:</strong> se conecta a una impresora portátil Bluetooth o Wi‑Fi, o trabaja sin imprimir.</li>
+        <li>Botones grandes, pensados para usarse de pie y con una mano.</li>
+        <li>Puedes empezar con un teléfono y pasar a un POS después, sin perder datos gracias al respaldo en la nube.</li>
+      </ul>
+    </div>
+    <div class="posPic"><img src="img/pos.jpg" alt="Terminal POS Android con PD Park en pantalla, imprimiendo un boleto de entrada con código QR"></div>
+  </div>
+</section>
+
+<section id="cobro" class="pad">
+  <div class="wrap">
+    <div class="show">
+      <div>
+        <h2>Cobro con Mercado Pago: el cliente paga con la cámara de su celular</h2>
+        <p class="sub">En la salida aparece un código QR con el monto exacto. El cliente lo escanea y paga con tarjeta de cualquier banco o con su cuenta de Mercado Pago. La salida se registra sola cuando el pago se aprueba.</p>
+        <ul>
+          <li>El dinero llega directo a la cuenta de Mercado Pago del estacionamiento.</li>
+          <li>Sin terminal extra: solo el teléfono o la terminal donde ya usas PD Park.</li>
+          <li>El corte separa lo cobrado en efectivo y con Mercado Pago.</li>
+        </ul>
+      </div>
+      <div class="shots"><div class="ph"><img src="img/mercadopago.jpg" alt="Pantalla de PD Park con el código QR de Mercado Pago por $40.00 esperando el pago"></div></div>
+    </div>
+    <div class="show rev">
+      <div>
+        <h2>Sabes qué pasa aunque no estés ahí</h2>
+        <p class="sub">El dueño consulta en su celular los ingresos, los vehículos dentro y los cortes, con su propio correo y contraseña.</p>
+        <ul>
+          <li>Búsqueda por placa o número de boleto.</li>
+          <li>Gráficas de los últimos 7 y 30 días, en PDF o Excel.</li>
+          <li>Cada cajero entra con su nombre; los cambios importantes piden clave de administrador.</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <div class="ph"><img src="img/vehiculos.jpg" alt="Lista de vehículos dentro del estacionamiento con placa y hora de entrada"></div>
+        <div class="ph"><img src="img/graficas.jpg" alt="Gráficas de entradas por día en PD Park"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="empezar" class="pad">
+  <div class="wrap">
+    <h2>Cómo empezar</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Escríbenos</h3><p>Cuéntanos cuántos lugares tienes, tus tarifas y si usas impresora.</p></div>
+      <div class="step"><div class="n">2</div><h3>Instalamos y configuramos</h3><p>Dejamos la app en tu teléfono o terminal con tus tarifas, tu nombre y tu respaldo en la nube.</p></div>
+      <div class="step"><div class="n">3</div><h3>A cobrar</h3><p>Te acompañamos los primeros días y conectamos tu Mercado Pago si quieres cobrar con QR.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="contacto" class="pad contact">
+  <div class="wrap contactGrid">
+    <div>
+      <h2>¿Quieres PD Park en tu estacionamiento?</h2>
+      <p class="sub">Escríbenos para una demostración, precios o para resolver dudas.</p>
+    </div>
+    <div class="mail">
+      <span>Ventas y soporte</span>
+      <a href="mailto:soporte.pdpark@gmail.com">soporte.pdpark@gmail.com</a>
+      <a class="btn main" href="mailto:soporte.pdpark@gmail.com?subject=Quiero%20PD%20Park" style="display:inline-flex;font:600 16px Inter,sans-serif;margin:0">Enviar correo</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pad">
+  <div class="wrap">
+    <span>© 2026 PD Park · Sistema de administración y control de estacionamientos.</span>
+    <span>¿Ya eres cliente? <a href="consulta.html">Consulta tu estacionamiento</a></span>
+  </div>
+</footer>
+</body>
+</html>
