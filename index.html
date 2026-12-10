@@ -60,6 +60,11 @@ h2{font-size:clamp(30px,3.6vw,44px);max-width:20em}
 .show li::before{content:"";position:absolute;left:4px;top:19px;width:12px;height:12px;border-radius:50%;background:var(--g2)}
 .posPic{display:flex;justify-content:center}
 .posPic img{display:block;width:min(100%,380px);border-radius:24px}
+.tickets{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;background:var(--soft);border-radius:24px;padding:28px}
+.tk{margin:0}
+.tk img{display:block;width:100%;background:#fff;padding:14px 12px;box-sizing:border-box;border-radius:4px;box-shadow:0 1px 2px rgba(7,59,39,.12),0 10px 24px rgba(7,59,39,.12)}
+.tk figcaption{margin-top:10px;font-size:14px;font-weight:600;text-align:center}
+.tkNote{grid-column:1/-1;margin:0;color:var(--mute);font-size:14px;text-align:center}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px}
 .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
 .step .n{font:800 40px "Inter Tight",sans-serif;color:var(--g);line-height:1}
@@ -103,6 +108,7 @@ footer a{color:#cfe9dc}
       <div class="navlinks">
         <a href="#funciones">Funciones</a>
         <a href="#pos">POS y Android</a>
+        <a href="#publicidad">Publicidad</a>
         <a href="#cobro">Cobro con Mercado Pago</a>
         <a href="#empezar">Cómo empezar</a>
         <a href="#contacto">Contacto</a>
@@ -162,7 +168,28 @@ footer a{color:#cfe9dc}
   </div>
 </section>
 
-<section id="cobro" class="pad">
+<section id="publicidad" class="pad">
+  <div class="wrap show">
+    <div>
+      <h2>Publicidad en tus boletos, en un minuto</h2>
+      <p class="sub">Pon tu logo o el anuncio de un negocio cercano en el boleto de entrada y en el de salida. Cada boleto que entregas se vuelve un espacio que puedes vender a un anunciante.</p>
+      <ul>
+        <li>Subes una imagen desde el teléfono en Ajustes › Boleto de entrada, y el siguiente boleto ya sale con ella.</li>
+        <li>Eliges el tamaño, de pequeño a todo el ancho del papel, y quitas los márgenes blancos con un toque.</li>
+        <li>Sale en el boleto de entrada y, si quieres, también en el de salida.</li>
+        <li>Agrega un mensaje al pie de cada boleto: promociones, tarifas o un agradecimiento.</li>
+        <li>Cámbiala cuando quieras, por ejemplo un anunciante distinto cada mes.</li>
+      </ul>
+    </div>
+    <figure class="tickets">
+      <div class="tk"><img src="img/boleto-entrada.png" alt="Boleto de entrada impreso por PD Park con el anuncio de una cafetería arriba"><figcaption>Boleto de entrada</figcaption></div>
+      <div class="tk"><img src="img/boleto-salida.png" alt="Boleto de salida impreso por PD Park con el mismo anuncio arriba"><figcaption>Boleto de salida</figcaption></div>
+      <p class="tkNote">Boletos impresos por la app. «Café Aurora» es una marca ficticia de ejemplo.</p>
+    </figure>
+  </div>
+</section>
+
+<section id="cobro" class="pad band">
   <div class="wrap">
     <div class="show">
       <div>
