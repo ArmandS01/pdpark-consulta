@@ -338,7 +338,7 @@ details.cut[open] summary{margin-bottom:8px}
   }
   function setLive(ok,txt){$('live').className='live'+(ok?' ok':'');$('liveTxt').textContent=txt}
   function age(){if(demo){setLive(true,'Ejemplo');return}if(!data)return;var s=Math.max(0,Math.round((Date.now()-data.at)/1000)),t=s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h';
-    var stale=Date.now()-lastOk>40000;setLive(!stale&&s<3600,stale?'Sin conexión':'En vivo · hace '+t)}
+    var stale=Date.now()-lastOk>50000;setLive(!stale&&s<3600,stale?'Sin conexión':'En vivo · hace '+t)}
 
   /* ---------- Supabase ---------- */
   function base(c){return String(c.url||'').replace(/\/+$/,'')}
@@ -359,9 +359,9 @@ details.cut[open] summary{margin-bottom:8px}
       data=rows[0].data;data.at=data.at||new Date(rows[0].updated_at).getTime();render();age();
     }).catch(function(e){busy=false;if(e&&(e.code===400||e.code===401||e.code===403)){showLogin('La sesión caducó. Vuelve a conectar.')}else setLive(false,e&&e.code===404?'Falta la tabla live_stats':'Sin conexión')});
   }
-  // Se piden datos cada 15 s y solo mientras la página está a la vista: en otra pestaña o con la pantalla apagada
+  // Se piden datos cada 20 s y solo mientras la página está a la vista: en otra pestaña o con la pantalla apagada
   // no se consulta nada (ahorra consultas a Supabase y datos del teléfono). Al volver se actualiza al instante.
-  var EVERY=15000,running=false;
+  var EVERY=20000,running=false;
   function start(){stop();running=true;if(document.hidden)return;fetchNow();fetchCuts();timer=setInterval(fetchNow,EVERY);tick=setInterval(age,1000);cutsTimer=setInterval(fetchCuts,60000)}
   function stop(){clearInterval(timer);clearInterval(tick);clearInterval(cutsTimer);timer=tick=cutsTimer=null}
 
