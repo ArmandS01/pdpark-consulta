@@ -37,6 +37,12 @@ p.note{color:var(--mute);font-size:14px;margin:6px 0 0}
 .ev img{width:96px;height:64px;object-fit:cover;border-radius:8px;background:#000;cursor:pointer}
 .ev b{display:block}.ev small{color:var(--mute)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px}
+.tag.av{background:rgba(255,122,102,.18);color:var(--bad)}.tag.si{background:rgba(146,163,154,.18);color:var(--mute)}
+.bat{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.bat .cell{position:relative;width:34px;height:16px;border:2px solid var(--mute);border-radius:4px;flex:none}
+.bat .cell:after{content:"";position:absolute;right:-6px;top:3px;width:3px;height:6px;background:var(--mute);border-radius:0 2px 2px 0}
+.bat .lvl{position:absolute;left:1px;top:1px;bottom:1px;border-radius:2px;background:var(--g)}
+.bat.low{border-color:var(--bad);color:var(--bad)}.bat.low .lvl{background:var(--bad)}.bat.mid .lvl{background:var(--warn)}
 .tag.in{background:rgba(27,196,127,.18);color:var(--g)}.tag.out{background:rgba(246,196,69,.18);color:var(--warn)}
 label{display:block;font-size:14px;margin:10px 0 4px;color:var(--mute)}
 select,input[type=range]{width:100%}
@@ -59,6 +65,7 @@ select{min-height:44px;border-radius:10px;background:var(--bg);color:var(--ink);
   <section id="runCard" class="hidden">
     <div id="stage"><video id="vid" playsinline muted></video><canvas id="ov"></canvas></div>
     <div class="live"><span id="fps">—</span><span id="hint">Arrastra los extremos de la línea para acomodarla</span></div>
+    <div class="bat" id="bat" role="status"><span class="cell"><span class="lvl" id="batLvl" style="width:0"></span></span><span id="batTxt">Batería: revisando…</span></div>
     <div class="row"><button class="btn alt small" id="flipBtn" type="button">Cambiar sentido de entrada</button><button class="btn alt small" id="stopBtn" type="button">Detener</button></div>
     <div class="stat">
       <div class="in"><strong id="nIn">0</strong><span>Entradas <em id="nInT"></em></span></div>
@@ -108,7 +115,7 @@ let urls=[];
 async function renderList(){
   const l=await evAll(),box=$('evList');urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
   const cnt={in:{},out:{}};let nI=0,nO=0;
-  l.forEach(e=>{const k=e.dir==='Entrada'?'in':'out';cnt[k][e.tipo]=(cnt[k][e.tipo]||0)+1;if(k==='in')nI++;else nO++});
+  l.forEach(e=>{if(e.dir!=='Entrada'&&e.dir!=='Salida')return;const k=e.dir==='Entrada'?'in':'out';cnt[k][e.tipo]=(cnt[k][e.tipo]||0)+1;if(k==='in')nI++;else nO++});
   $('nIn').textContent=nI;$('nOut').textContent=nO;
   const tx=o=>{const s=Object.keys(o).map(k=>o[k]+' '+k.toLowerCase()).join(', ');return s?'('+s+')':''};
   $('nInT').textContent=tx(cnt.in);$('nOutT').textContent=tx(cnt.out);
@@ -116,6 +123,12 @@ async function renderList(){
   box.innerHTML='';
   l.slice(0,60).forEach(e=>{
     const d=document.createElement('div');d.className='ev';
+    if(e.dir==='Aviso'||e.dir==='Sistema'){
+      const t=document.createElement('div');
+      t.innerHTML=`<b><span class="tag ${e.dir==='Aviso'?'av':'si'}">${e.dir}</span></b><small></small>`;
+      t.querySelector('b').append(e.tipo);t.querySelector('small').textContent=hora(e.at)+(e.bat!=null?' · batería '+e.bat+' %':'');
+      d.appendChild(t);box.appendChild(d);return;
+    }
     const im=document.createElement('img');im.alt='Foto: '+e.tipo+' '+e.dir;if(e.foto){const u=URL.createObjectURL(e.foto);urls.push(u);im.src=u;im.onclick=()=>{$('bigImg').src=u;$('big').classList.remove('hidden')}}
     const t=document.createElement('div');
     t.innerHTML=`<b><span class="tag ${e.dir==='Entrada'?'in':'out'}">${e.dir}</span>${e.tipo}</b><small>${hora(e.at)} · seguridad ${Math.round(e.conf*100)} %</small>`;
@@ -127,7 +140,7 @@ $('big').onclick=()=>$('big').classList.add('hidden');
 $('clrBtn').onclick=async()=>{if(!confirm('¿Borrar todo el registro de este teléfono?'))return;await evClear();renderList()};
 $('csvBtn').onclick=async()=>{
   const l=(await evAll()).reverse(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  const rows=[['Fecha','Hora','Sentido','Tipo','Seguridad (%)','Folio']].concat(l.map(e=>{const d=new Date(e.at);return [d.toLocaleDateString('es-MX'),d.toLocaleTimeString('es-MX'),e.dir,e.tipo,Math.round(e.conf*100),e.id]}));
+  const rows=[['Fecha','Hora','Sentido','Tipo','Seguridad (%)','Folio','Batería (%)']].concat(l.map(e=>{const d=new Date(e.at);return [d.toLocaleDateString('es-MX'),d.toLocaleTimeString('es-MX'),e.dir,e.tipo,e.conf!=null?Math.round(e.conf*100):'',e.id,e.bat!=null?e.bat:'']}));
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='PD-Auditor-registro-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
 };
@@ -181,8 +194,8 @@ function track(dets,W,H){
 }
 async function crossed(t,sg){
   const entra=(sg>0)!==cfg.flip;
-  const e={id:Date.now().toString(36)+'-'+t.id,at:Date.now(),dir:entra?'Entrada':'Salida',tipo:t.tipo,conf:t.conf};
-  e.foto=await snap(t.box);await evPut(e);renderList();
+  const e={id:Date.now().toString(36)+'-'+t.id,at:Date.now(),dir:entra?'Entrada':'Salida',tipo:t.tipo,conf:t.conf,bat:nivel()};
+  e.foto=await snap(t.box);await evPut(e);latido();renderList();
   try{navigator.vibrate&&navigator.vibrate(60)}catch(x){}
 }
 const sc=document.createElement('canvas');
@@ -223,12 +236,50 @@ function loop(){
   }
   setTimeout(()=>requestAnimationFrame(loop),SIM?0:80);
 }
+// ---------- Batería ----------
+// Muestra el nivel, y deja en el registro cuándo se conecta o desconecta el cargador,
+// cuándo baja la batería y si el conteo se cortó (por ejemplo, porque se apagó el teléfono).
+let bat=null,batLow=101,hb=null;
+const nivel=()=>bat?Math.round(bat.level*100):null;
+function aviso(dir,texto){if(running)latido();const e={id:Date.now().toString(36)+'-'+dir[0],at:Date.now(),dir,tipo:texto,conf:null,bat:nivel()};return evPut(e).then(renderList)}
+function batUI(){
+  const box=$('bat'),n=nivel();
+  if(n==null){$('batTxt').textContent='Batería: este navegador no permite verla';return}
+  $('batLvl').style.width=Math.max(4,n*0.28)+'px';
+  box.className='bat'+(n<=20&&!bat.charging?' low':n<=40?' mid':'');
+  $('batTxt').textContent='Batería '+n+' % · '+(bat.charging?'cargando':(n<=20?'¡sin cargar! Revisa el cargador':'sin cargar'));
+}
+function batCheck(){
+  if(!bat||!running)return;const n=nivel();
+  if(!bat.charging)for(const lim of [20,10,5])if(n<=lim&&batLow>lim){batLow=lim;aviso('Aviso','Batería baja ('+n+' %) y sin cargar');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}break}
+  if(bat.charging)batLow=101;
+}
+async function batInit(){
+  try{if(!navigator.getBattery)return batUI();bat=await navigator.getBattery()}catch(e){return batUI()}
+  bat.addEventListener('levelchange',()=>{batUI();batCheck();if(running)latido()});
+  bat.addEventListener('chargingchange',()=>{batUI();if(running)aviso(bat.charging?'Sistema':'Aviso',bat.charging?'Se conectó el cargador':'Se desconectó el cargador');batCheck()});
+  batUI();
+}
+// marca de vida: si la página se cierra de golpe, al volver a abrirla se avisa del corte
+const HB='pdaud:vivo';
+function latido(){try{localStorage.setItem(HB,JSON.stringify({at:Date.now(),bat:nivel()}))}catch(e){}}
+async function revisarCorte(){
+  let v=null;try{v=JSON.parse(localStorage.getItem(HB)||'null')}catch(e){}
+  if(!v)return;try{localStorage.removeItem(HB)}catch(e){}
+  const e={id:v.at.toString(36)+'-c',at:v.at+1,dir:'Aviso',tipo:'El conteo se cortó sin detenerlo (¿se apagó el teléfono o se cerró la página?)',conf:null,bat:v.bat};
+  await evPut(e);renderList();
+}
+batInit();
+
 async function begin(){
   $('startCard').classList.add('hidden');$('runCard').classList.remove('hidden');running=true;tracks=[];
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+  batLow=101;batUI();aviso('Sistema','Inicio del conteo');latido();clearInterval(hb);hb=setInterval(latido,30000);batCheck();
   loop();
 }
 function end(){
+  if(running){aviso('Sistema','Fin del conteo')}
+  clearInterval(hb);hb=null;try{localStorage.removeItem(HB)}catch(e){}
   running=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.pause();
   try{wake&&wake.release()}catch(e){}wake=null;
   $('runCard').classList.add('hidden');$('startCard').classList.remove('hidden');say('');
@@ -248,8 +299,8 @@ $('vidFile').onchange=async e=>{
   vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.loop=false;await vid.play();say('');begin();
   vid.onended=()=>{$('hint').textContent='Video terminado. Revisa el registro abajo.'};
 };
-window.__pdaud={evAll,loadDetector,begin,end,cfg,get tracks(){return tracks}};
-renderList();
+window.__pdaud={evAll,loadDetector,begin,end,cfg,get tracks(){return tracks},get bat(){return bat},set bat(b){bat=b},batUI,batCheck};
+revisarCorte().then(renderList);
 </script>
 </body>
 </html>
