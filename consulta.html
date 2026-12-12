@@ -338,7 +338,7 @@ details.cut[open] summary{margin-bottom:8px}
   }
   function setLive(ok,txt){$('live').className='live'+(ok?' ok':'');$('liveTxt').textContent=txt}
   function age(){if(demo){setLive(true,'Ejemplo');return}if(!data)return;var s=Math.max(0,Math.round((Date.now()-data.at)/1000)),t=s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h';
-    var stale=Date.now()-lastOk>20000;setLive(!stale&&s<3600,stale?'Sin conexión':'En vivo · hace '+t)}
+    var stale=Date.now()-lastOk>50000;setLive(!stale&&s<3600,stale?'Sin conexión':'En vivo · hace '+t)}
 
   /* ---------- Supabase ---------- */
   function base(c){return String(c.url||'').replace(/\/+$/,'')}
@@ -359,11 +359,14 @@ details.cut[open] summary{margin-bottom:8px}
       data=rows[0].data;data.at=data.at||new Date(rows[0].updated_at).getTime();render();age();
     }).catch(function(e){busy=false;if(e&&(e.code===400||e.code===401||e.code===403)){showLogin('La sesión caducó. Vuelve a conectar.')}else setLive(false,e&&e.code===404?'Falta la tabla live_stats':'Sin conexión')});
   }
-  function start(){stop();fetchNow();fetchCuts();timer=setInterval(fetchNow,5000);tick=setInterval(age,1000);cutsTimer=setInterval(fetchCuts,60000)}
-  function stop(){clearInterval(timer);clearInterval(tick);clearInterval(cutsTimer)}
+  // Se piden datos cada 20 s y solo mientras la página está a la vista: en otra pestaña o con la pantalla apagada
+  // no se consulta nada (ahorra consultas a Supabase y datos del teléfono). Al volver se actualiza al instante.
+  var EVERY=20000,running=false;
+  function start(){stop();running=true;if(document.hidden)return;fetchNow();fetchCuts();timer=setInterval(fetchNow,EVERY);tick=setInterval(age,1000);cutsTimer=setInterval(fetchCuts,60000)}
+  function stop(){clearInterval(timer);clearInterval(tick);clearInterval(cutsTimer);timer=tick=cutsTimer=null}
 
   function showBoard(){$('login').hidden=true;$('board').hidden=false}
-  function showLogin(msg){stop();$('board').hidden=true;$('login').hidden=false;var c=ls();
+  function showLogin(msg){stop();running=false;$('board').hidden=true;$('login').hidden=false;var c=ls();
     if(!c.url&&DEF_URL&&DEF_KEY){c.url=DEF_URL;c.key=DEF_KEY}
     var pre=!!(c.url&&c.key)&&!advOpen;$('advFields').hidden=pre;$('advDev').hidden=pre;$('preNote').hidden=!pre;$('advBtn').hidden=!pre;
     $('fUrl').value=c.url||'';$('fKey').value=c.key||'';$('fMail').value=c.email||'';$('fDev').value=c.dev||'';$('loginMsg').textContent=msg||'';$('loginMsg').className='msg'+(msg?' bad':'')}
@@ -377,11 +380,13 @@ details.cut[open] summary{margin-bottom:8px}
   });
 
   /* ---------- respaldo (Excel / JSON) ---------- */
-  var XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  // La librería de Excel va dentro del sitio (no se pide a otro servidor) y el navegador comprueba su huella antes de usarla.
+  // Esta versión solo se usa para CREAR archivos; sus fallos conocidos son al abrir archivos de Excel, que la página no hace.
+  var XLSX_URL='lib/xlsx-0.18.5.full.min.js',XLSX_SRI='sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
   function bkSay(t,bad){var m=$('bkMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')}
   function ymd(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function fname(ext){var n=String((data&&data.name)||'PD Park').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');return 'PDPark-respaldo-'+(n||'estacionamiento')+'-'+ymd()+'.'+ext}
-  function loadXlsx(){if(window.XLSX)return Promise.resolve();return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=XLSX_URL;sc.onload=function(){window.XLSX?ok():no()};sc.onerror=no;document.head.appendChild(sc)})}
+  function loadXlsx(){if(window.XLSX)return Promise.resolve();return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=XLSX_URL;sc.integrity=XLSX_SRI;sc.onload=function(){window.XLSX?ok():no()};sc.onerror=no;document.head.appendChild(sc)})}
   function fresh(){return demo?Promise.resolve():Promise.all([fetchNow(),fetchCuts()]).catch(function(){})}
   var D2=function(ms){return ms?new Date(ms):''};
   var PEN_ST={venc:'Vencida',nopay:'Sin pago',pron:'Por vencer',ok:'Vigente'};
@@ -472,7 +477,10 @@ details.cut[open] summary{margin-bottom:8px}
   $('refresh').onclick=function(){if(demo){data=demoData();render()}else{fetchNow();fetchCuts()}};
   $('logout').onclick=function(){var c=ls();lsSet({url:c.url,key:c.key,email:c.email,dev:c.dev});demo=false;data=null;cutsData=null;$('cutsList').innerHTML='';showLogin('')};
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){per=+b.getAttribute('data-per');Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()}});
-  document.addEventListener('visibilitychange',function(){if(!document.hidden&&!demo&&ls().rt)fetchNow()});
+  document.addEventListener('visibilitychange',function(){
+    if(demo||!running)return;
+    if(document.hidden){stop();running=true}else if(ls().rt){lastOk=Date.now();start()}
+  });
 
   $('advBtn').onclick=function(){advOpen=true;showLogin('')};
   // Enlace compartido desde PD Park: consulta.html#u=<proyecto>&k=<anon key>&d=<teléfono>
