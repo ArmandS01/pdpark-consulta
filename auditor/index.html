@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PD Auditor · Prueba</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#073b27">
+<style>
+:root{--g:#1bc47f;--g2:#0f7a4c;--deep:#073b27;--bg:#0f1512;--card:#18201c;--ink:#eaf1ec;--mute:#92a39a;--line:#26322c;--warn:#f6c445;--bad:#ff7a66}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--deep)}
+header b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#fff;color:var(--g2);font-weight:800;font-size:13px}
+header h1{font-size:18px;margin:0;flex:1}
+header small{color:#a9d6bf;font-size:12px}
+main{padding:12px 16px 40px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--g);color:#06210f;font:700 17px inherit;font-family:inherit;margin-top:10px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{min-height:42px;font-size:15px}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px}.row>*{flex:1}
+p.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+.msg{min-height:1.2em;margin:8px 0 0;font-size:14px;color:var(--mute)}
+.msg.bad{color:var(--bad)}
+#stage{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#000;touch-action:none}
+#stage video{display:block;width:100%;height:auto}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat strong{display:block;font-size:34px;line-height:1.1}
+.stat span{color:var(--mute);font-size:13px}
+.stat .in strong{color:var(--g)}.stat .out strong{color:var(--warn)}
+.live{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:6px}
+.ev{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ev img{width:96px;height:64px;object-fit:cover;border-radius:8px;background:#000;cursor:pointer}
+.ev b{display:block}.ev small{color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px}
+.tag.in{background:rgba(27,196,127,.18);color:var(--g)}.tag.out{background:rgba(246,196,69,.18);color:var(--warn)}
+label{display:block;font-size:14px;margin:10px 0 4px;color:var(--mute)}
+select,input[type=range]{width:100%}
+select{min-height:44px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:0 10px;font-size:16px}
+.hidden{display:none!important}
+#big{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#big img{max-width:100%;max-height:100%;border-radius:8px}
+</style>
+</head>
+<body>
+<header><b>PD</b><h1>PD Auditor <small>· prueba</small></h1></header>
+<main>
+  <section class="card" id="startCard">
+    <p style="margin:0">Pon el teléfono fijo apuntando al carril. La app detecta los vehículos que cruzan la <b>línea amarilla</b> y guarda hora, sentido, tipo y foto. Todo se procesa dentro del teléfono.</p>
+    <button class="btn" id="camBtn" type="button">Iniciar cámara</button>
+    <label class="btn alt" style="display:grid;place-items:center;margin-top:10px;color:var(--ink)">Probar con un video del teléfono<input id="vidFile" type="file" accept="video/*" hidden></label>
+    <p class="msg" id="startMsg" role="status"></p>
+  </section>
+
+  <section id="runCard" class="hidden">
+    <div id="stage"><video id="vid" playsinline muted></video><canvas id="ov"></canvas></div>
+    <div class="live"><span id="fps">—</span><span id="hint">Arrastra los extremos de la línea para acomodarla</span></div>
+    <div class="row"><button class="btn alt small" id="flipBtn" type="button">Cambiar sentido de entrada</button><button class="btn alt small" id="stopBtn" type="button">Detener</button></div>
+    <div class="stat">
+      <div class="in"><strong id="nIn">0</strong><span>Entradas <em id="nInT"></em></span></div>
+      <div class="out"><strong id="nOut">0</strong><span>Salidas <em id="nOutT"></em></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <label for="sens">Sensibilidad</label>
+    <select id="sens"><option value="0.5">Normal (menos errores)</option><option value="0.35">Alta (detecta más, puede equivocarse)</option><option value="0.65">Baja (solo muy seguros)</option></select>
+    <label for="motos">Qué contar</label>
+    <select id="motos"><option value="todo">Autos, camionetas y motos</option><option value="sinmoto">Solo autos y camionetas</option></select>
+    <p class="note">Las personas y bicicletas no se cuentan. Mantén la pantalla encendida y el teléfono conectado al cargador.</p>
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:17px;margin:0 0 4px">Registro</h2>
+    <div id="evList"><p class="note">Todavía no hay registros.</p></div>
+    <div class="row"><button class="btn small" id="csvBtn" type="button">Descargar registro (Excel/CSV)</button><button class="btn alt small" id="clrBtn" type="button">Borrar registro</button></div>
+  </section>
+</main>
+<div id="big" class="hidden"><img id="bigImg" alt="Foto del registro"></div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const VEH={car:'Auto',truck:'Camioneta',bus:'Autobús',motorcycle:'Moto'};
+const SIM=new URLSearchParams(location.search).has('simular'); // pruebas automáticas sin modelo
+let det=null,running=false,stream=null,lastTs=-1,frames=0,fpsT=performance.now(),wake=null;
+let tracks=[],nextId=1;
+let cfg={line:[[.15,.55],[.85,.55]],flip:false,sens:.5,motos:'todo'};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('pdaud:cfg')||'{}'))}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem('pdaud:cfg',JSON.stringify(cfg))}catch(e){}};
+$('sens').value=String(cfg.sens);$('motos').value=cfg.motos;
+$('sens').onchange=e=>{cfg.sens=+e.target.value;saveCfg();if(det&&det.setOptions)det.setOptions({scoreThreshold:cfg.sens})};
+$('motos').onchange=e=>{cfg.motos=e.target.value;saveCfg()};
+const say=(t,bad)=>{const m=$('startMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')};
+
+// ---------- Registro guardado en el teléfono (IndexedDB) ----------
+let dbp=null;
+function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('pdauditor',1);r.onupgradeneeded=()=>r.result.createObjectStore('ev',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function evAll(){const d=await db();return new Promise(ok=>{const q=d.transaction('ev').objectStore('ev').getAll();q.onsuccess=()=>ok(q.result.sort((a,b)=>b.at-a.at));q.onerror=()=>ok([])})}
+async function evPut(e){const d=await db();return new Promise(ok=>{const t=d.transaction('ev','readwrite');t.objectStore('ev').put(e);t.oncomplete=ok;t.onerror=ok})}
+async function evClear(){const d=await db();return new Promise(ok=>{const t=d.transaction('ev','readwrite');t.objectStore('ev').clear();t.oncomplete=ok})}
+
+const hora=ms=>new Date(ms).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+let urls=[];
+async function renderList(){
+  const l=await evAll(),box=$('evList');urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+  const cnt={in:{},out:{}};let nI=0,nO=0;
+  l.forEach(e=>{const k=e.dir==='Entrada'?'in':'out';cnt[k][e.tipo]=(cnt[k][e.tipo]||0)+1;if(k==='in')nI++;else nO++});
+  $('nIn').textContent=nI;$('nOut').textContent=nO;
+  const tx=o=>{const s=Object.keys(o).map(k=>o[k]+' '+k.toLowerCase()).join(', ');return s?'('+s+')':''};
+  $('nInT').textContent=tx(cnt.in);$('nOutT').textContent=tx(cnt.out);
+  if(!l.length){box.innerHTML='<p class="note">Todavía no hay registros.</p>';return}
+  box.innerHTML='';
+  l.slice(0,60).forEach(e=>{
+    const d=document.createElement('div');d.className='ev';
+    const im=document.createElement('img');im.alt='Foto: '+e.tipo+' '+e.dir;if(e.foto){const u=URL.createObjectURL(e.foto);urls.push(u);im.src=u;im.onclick=()=>{$('bigImg').src=u;$('big').classList.remove('hidden')}}
+    const t=document.createElement('div');
+    t.innerHTML=`<b><span class="tag ${e.dir==='Entrada'?'in':'out'}">${e.dir}</span>${e.tipo}</b><small>${hora(e.at)} · seguridad ${Math.round(e.conf*100)} %</small>`;
+    d.appendChild(im);d.appendChild(t);box.appendChild(d);
+  });
+  if(l.length>60){const p=document.createElement('p');p.className='note';p.textContent='Se muestran los últimos 60 de '+l.length+'. El archivo CSV trae todos.';box.appendChild(p)}
+}
+$('big').onclick=()=>$('big').classList.add('hidden');
+$('clrBtn').onclick=async()=>{if(!confirm('¿Borrar todo el registro de este teléfono?'))return;await evClear();renderList()};
+$('csvBtn').onclick=async()=>{
+  const l=(await evAll()).reverse(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const rows=[['Fecha','Hora','Sentido','Tipo','Seguridad (%)','Folio']].concat(l.map(e=>{const d=new Date(e.at);return [d.toLocaleDateString('es-MX'),d.toLocaleTimeString('es-MX'),e.dir,e.tipo,Math.round(e.conf*100),e.id]}));
+  const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='PD-Auditor-registro-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
+};
+
+// ---------- Detector (MediaPipe, dentro del teléfono) ----------
+async function loadDetector(){
+  if(det)return det;
+  if(SIM){det={detectForVideo:simDetect};return det}
+  say('Cargando la inteligencia artificial (solo la primera vez tarda un poco)…');
+  const {FilesetResolver,ObjectDetector}=await import('./mp/vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks(new URL('./mp/wasm',location.href).href);
+  const opts=d=>({baseOptions:{modelAssetPath:new URL('./mp/efficientdet_lite0.tflite',location.href).href,delegate:d},runningMode:'VIDEO',scoreThreshold:cfg.sens,maxResults:8});
+  try{det=await ObjectDetector.createFromOptions(fs,opts('GPU'))}catch(e){det=await ObjectDetector.createFromOptions(fs,opts('CPU'))}
+  return det;
+}
+// Modo de prueba automática: encuentra el rectángulo rojo dibujado en el video simulado
+const simC=document.createElement('canvas');
+function simDetect(v){
+  const w=simC.width=160,h=simC.height=Math.round(160*v.videoHeight/v.videoWidth),g=simC.getContext('2d',{willReadFrequently:true});g.drawImage(v,0,0,w,h);
+  const px=g.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(px[i]>180&&px[i+1]<80&&px[i+2]<80){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)return {detections:[]};const k=v.videoWidth/w;
+  return {detections:[{boundingBox:{originX:x0*k,originY:y0*k,width:(x1-x0)*k,height:(y1-y0)*k},categories:[{categoryName:'car',score:.9}]}]};
+}
+
+// ---------- Línea virtual ----------
+const ov=$('ov'),ctx=ov.getContext('2d'),vid=$('vid');
+let drag=-1;
+const P=(e)=>{const r=ov.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+ov.addEventListener('pointerdown',e=>{const p=P(e);let best=-1,bd=.08;cfg.line.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;best=i}});drag=best;if(drag>=0)ov.setPointerCapture(e.pointerId)});
+ov.addEventListener('pointermove',e=>{if(drag<0)return;const p=P(e);cfg.line[drag]=[Math.min(1,Math.max(0,p[0])),Math.min(1,Math.max(0,p[1]))]});
+ov.addEventListener('pointerup',()=>{if(drag>=0){drag=-1;saveCfg()}});
+$('flipBtn').onclick=()=>{cfg.flip=!cfg.flip;saveCfg()};
+// lado de la línea en que está un punto (normalizado): >0 de un lado, <0 del otro
+function side(x,y){const [a,b]=cfg.line;return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])}
+
+// ---------- Seguimiento y cruce ----------
+function track(dets,W,H){
+  const now=performance.now(),diag=Math.hypot(W,H),used=new Set();
+  dets.forEach(d=>{
+    const c=[(d.box.originX+d.box.width/2)/W,(d.box.originY+d.box.height/2)/H];
+    let best=null,bd=.22;
+    tracks.forEach(t=>{if(used.has(t))return;const dd=Math.hypot(t.c[0]-c[0],t.c[1]-c[1]);if(dd<bd){bd=dd;best=t}});
+    if(!best){best={id:nextId++,c,s:Math.sign(side(c[0],c[1])),done:false,seen:now,tipo:d.tipo,conf:d.conf,hits:0};tracks.push(best)}
+    used.add(best);best.hits++;best.seen=now;best.box=d.box;best.conf=Math.max(best.conf,d.conf);best.tipo=d.tipo;
+    const s=side(c[0],c[1]),sg=Math.abs(s)<.002?0:Math.sign(s);
+    if(!best.done&&best.s&&sg&&sg!==best.s&&best.hits>=2){best.done=true;crossed(best,sg)}
+    if(sg)best.s=best.done?best.s:sg;best.c=c;
+  });
+  tracks=tracks.filter(t=>now-t.seen<1200);
+}
+async function crossed(t,sg){
+  const entra=(sg>0)!==cfg.flip;
+  const e={id:Date.now().toString(36)+'-'+t.id,at:Date.now(),dir:entra?'Entrada':'Salida',tipo:t.tipo,conf:t.conf};
+  e.foto=await snap(t.box);await evPut(e);renderList();
+  try{navigator.vibrate&&navigator.vibrate(60)}catch(x){}
+}
+const sc=document.createElement('canvas');
+function snap(box){
+  const W=vid.videoWidth,H=vid.videoHeight,k=Math.min(1,960/W);sc.width=Math.round(W*k);sc.height=Math.round(H*k);
+  const g=sc.getContext('2d');g.drawImage(vid,0,0,sc.width,sc.height);
+  if(box){g.strokeStyle='#1bc47f';g.lineWidth=4;g.strokeRect(box.originX*k,box.originY*k,box.width*k,box.height*k)}
+  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,sc.height-30,sc.width,30);g.fillStyle='#fff';g.font='bold 18px sans-serif';g.fillText('PD Auditor · '+new Date().toLocaleString('es-MX'),10,sc.height-9);
+  return new Promise(ok=>sc.toBlob(b=>ok(b),'image/jpeg',.75));
+}
+
+// ---------- Ciclo principal ----------
+function draw(dets){
+  const W=ov.width=vid.videoWidth,H=ov.height=vid.videoHeight;ctx.clearRect(0,0,W,H);
+  dets.forEach(d=>{const b=d.box;ctx.lineWidth=Math.max(2,W/320);ctx.strokeStyle=d.tipo?'#1bc47f':'rgba(255,255,255,.5)';ctx.strokeRect(b.originX,b.originY,b.width,b.height);
+    ctx.font='bold '+Math.round(W/36)+'px sans-serif';ctx.fillStyle=ctx.strokeStyle;ctx.fillText((d.tipo||'Persona')+' '+Math.round(d.conf*100)+'%',b.originX+4,Math.max(18,b.originY-6))});
+  const [a,b]=cfg.line,ax=a[0]*W,ay=a[1]*H,bx=b[0]*W,by=b[1]*H;
+  ctx.strokeStyle='#f6c445';ctx.lineWidth=Math.max(3,W/200);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  [[ax,ay],[bx,by]].forEach(p=>{ctx.fillStyle='#f6c445';ctx.beginPath();ctx.arc(p[0],p[1],Math.max(10,W/45),0,7);ctx.fill()});
+  // flecha que indica el sentido de ENTRADA
+  const mx=(ax+bx)/2,my=(ay+by)/2,nx=-(by-ay),ny=bx-ax,nl=Math.hypot(nx,ny)||1,dir=cfg.flip?-1:1,L=Math.min(W,H)*.12;
+  const ex=mx+nx/nl*L*dir,ey=my+ny/nl*L*dir;
+  ctx.strokeStyle='#1bc47f';ctx.lineWidth=Math.max(4,W/160);ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.font='bold '+Math.round(W/28)+'px sans-serif';ctx.fillStyle='#1bc47f';ctx.fillText('ENTRADA',ex+6,ey);
+}
+function loop(){
+  if(!running)return;
+  if(vid.readyState>=2&&vid.videoWidth){
+    let ts=performance.now();if(ts<=lastTs)ts=lastTs+1;lastTs=ts;
+    let r={detections:[]};try{r=det.detectForVideo(vid,ts)}catch(e){}
+    const W=vid.videoWidth,H=vid.videoHeight,min=W*H*.004,dets=[];
+    (r.detections||[]).forEach(d=>{const c=d.categories&&d.categories[0];if(!c)return;const b=d.boundingBox;
+      if(c.categoryName==='person'){dets.push({box:b,tipo:null,conf:c.score});return}
+      let tipo=VEH[c.categoryName];if(!tipo||b.width*b.height<min)return;if(tipo==='Moto'&&cfg.motos==='sinmoto')return;
+      if(tipo==='Autobús')tipo='Camioneta';dets.push({box:b,tipo,conf:c.score})});
+    track(dets.filter(d=>d.tipo),W,H);draw(dets);
+    frames++;const n=performance.now();if(n-fpsT>1000){$('fps').textContent=Math.round(frames*1000/(n-fpsT))+' cuadros por segundo';frames=0;fpsT=n}
+  }
+  setTimeout(()=>requestAnimationFrame(loop),SIM?0:80);
+}
+async function begin(){
+  $('startCard').classList.add('hidden');$('runCard').classList.remove('hidden');running=true;tracks=[];
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+  loop();
+}
+function end(){
+  running=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.pause();
+  try{wake&&wake.release()}catch(e){}wake=null;
+  $('runCard').classList.add('hidden');$('startCard').classList.remove('hidden');say('');
+}
+$('stopBtn').onclick=end;
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&running&&!wake){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}});
+$('camBtn').onclick=async()=>{
+  try{await loadDetector()}catch(e){say('No se pudo cargar la inteligencia artificial. Revisa la conexión e intenta de nuevo.',true);return}
+  say('Abriendo la cámara…');
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){say('No se pudo abrir la cámara. Revisa que el navegador tenga permiso de usar la cámara.',true);return}
+  vid.srcObject=stream;await vid.play();say('');begin();
+};
+$('vidFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{await loadDetector()}catch(x){say('No se pudo cargar la inteligencia artificial. Revisa la conexión e intenta de nuevo.',true);return}
+  vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.loop=false;await vid.play();say('');begin();
+  vid.onended=()=>{$('hint').textContent='Video terminado. Revisa el registro abajo.'};
+};
+window.__pdaud={evAll,loadDetector,begin,end,cfg,get tracks(){return tracks}};
+renderList();
+</script>
+</body>
+</html>
