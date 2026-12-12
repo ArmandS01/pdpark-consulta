@@ -380,11 +380,13 @@ details.cut[open] summary{margin-bottom:8px}
   });
 
   /* ---------- respaldo (Excel / JSON) ---------- */
-  var XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  // La librería de Excel va dentro del sitio (no se pide a otro servidor) y el navegador comprueba su huella antes de usarla.
+  // Esta versión solo se usa para CREAR archivos; sus fallos conocidos son al abrir archivos de Excel, que la página no hace.
+  var XLSX_URL='lib/xlsx-0.18.5.full.min.js',XLSX_SRI='sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
   function bkSay(t,bad){var m=$('bkMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')}
   function ymd(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function fname(ext){var n=String((data&&data.name)||'PD Park').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');return 'PDPark-respaldo-'+(n||'estacionamiento')+'-'+ymd()+'.'+ext}
-  function loadXlsx(){if(window.XLSX)return Promise.resolve();return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=XLSX_URL;sc.onload=function(){window.XLSX?ok():no()};sc.onerror=no;document.head.appendChild(sc)})}
+  function loadXlsx(){if(window.XLSX)return Promise.resolve();return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=XLSX_URL;sc.integrity=XLSX_SRI;sc.onload=function(){window.XLSX?ok():no()};sc.onerror=no;document.head.appendChild(sc)})}
   function fresh(){return demo?Promise.resolve():Promise.all([fetchNow(),fetchCuts()]).catch(function(){})}
   var D2=function(ms){return ms?new Date(ms):''};
   var PEN_ST={venc:'Vencida',nopay:'Sin pago',pron:'Por vencer',ok:'Vigente'};
