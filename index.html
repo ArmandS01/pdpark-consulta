@@ -44,6 +44,8 @@ h1{font-size:clamp(38px,5.2vw,62px)}
 .btn.main:hover{background:#ffd666}
 .btn.line{border:1px solid #5f9c80;color:#fff}
 .btn.line:hover{border-color:#fff}
+.soon{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:#fff;font-size:14px;font-weight:600}
+.soon i{width:8px;height:8px;border-radius:50%;background:var(--sun)}
 .facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:36px;color:#cfe9dc;font-size:15px}
 .facts strong{display:block;color:#fff;font:700 26px "Inter Tight",sans-serif}
 .phones{position:relative;height:540px}
@@ -133,9 +135,10 @@ footer a{color:#cfe9dc}
           <a class="btn main" href="#contacto">Solicitar una demostración</a>
           <a class="btn line" href="#funciones">Ver funciones</a>
         </div>
+        <p class="soon"><i aria-hidden="true"></i>Próximamente en Google Play</p>
         <div class="facts">
           <div><strong>Sin internet</strong>trabaja todo el día</div>
-          <div><strong>10 MB</strong>aproximadamente</div>
+          <div><strong>Gratis</strong>para empezar</div>
           <div><strong>Android</strong>teléfonos y terminales</div>
         </div>
       </div>
@@ -219,16 +222,28 @@ footer a{color:#cfe9dc}
         <h2>Sabes qué pasa aunque no estés ahí</h2>
         <p class="sub">El dueño consulta en su celular los ingresos, los vehículos dentro y los cortes, con su propio correo y contraseña.</p>
         <ul>
-          <li>Búsqueda por placa o número de boleto.</li>
+          <li>Dinero recaudado hoy, en 7 y en 30 días.</li>
           <li>Gráficas de los últimos 7 y 30 días, en PDF o Excel.</li>
           <li>Cada cajero entra con su nombre; los cambios importantes piden clave de administrador.</li>
         </ul>
       </div>
       <div class="shots">
-        <div class="ph"><img src="img/vehiculos.jpg" alt="Lista de vehículos dentro del estacionamiento con placa y hora de entrada"></div>
-        <div class="ph"><img src="img/graficas.jpg" alt="Gráficas de entradas por día en PD Park"></div>
+        <div class="ph"><img src="img/consulta-dinero.jpg" alt="Página de consulta: $13,525 recaudados en 7 días, vehículos dentro, entradas y salidas" loading="lazy"></div>
+        <div class="ph"><img src="img/consulta-estadisticas.jpg" alt="Página de consulta: tipos de vehículo, horas de mayor ocupación y comparación entre días" loading="lazy"></div>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="seguridad" class="pad">
+  <div class="wrap">
+    <h2>Tu información y tu dinero, seguros</h2>
+    <div class="steps">
+      <div class="step"><h3>Tus datos son tuyos</h3><p>Se guardan en tu teléfono y funcionan sin internet. No vendemos datos ni mostramos publicidad.</p></div>
+      <div class="step"><h3>No se pierden boletos</h3><p>Cada movimiento se guarda dos veces. Si el equipo se apaga de golpe, la app recupera todo al abrir.</p></div>
+      <div class="step"><h3>El dinero llega directo</h3><p>Los cobros con Mercado Pago van a tu cuenta. La clave nunca se guarda en el teléfono.</p></div>
+    </div>
+    <p class="sub" style="margin-top:20px"><a href="privacidad.html">Lee el aviso de privacidad</a></p>
   </div>
 </section>
 
@@ -236,7 +251,7 @@ footer a{color:#cfe9dc}
   <div class="wrap">
     <h2>Cómo empezar</h2>
     <div class="steps">
-      <div class="step"><div class="n">1</div><h3>Escríbenos</h3><p>Cuéntanos cuántos lugares tienes, tus tarifas y si usas impresora.</p></div>
+      <div class="step"><div class="n">1</div><h3>Pruébala gratis</h3><p>Escríbenos y te la instalamos sin costo ni tarjeta. La versión gratuita registra hasta 50 boletos al día.</p></div>
       <div class="step"><div class="n">2</div><h3>Instalamos y configuramos</h3><p>Dejamos la app en tu teléfono o terminal con tus tarifas, tu nombre y tu respaldo en la nube.</p></div>
       <div class="step"><div class="n">3</div><h3>A cobrar</h3><p>Te acompañamos los primeros días y conectamos tu Mercado Pago si quieres cobrar con QR.</p></div>
     </div>
@@ -252,7 +267,7 @@ footer a{color:#cfe9dc}
     <div class="mail">
       <span>Ventas y soporte</span>
       <a href="mailto:soporte.pdpark@gmail.com">soporte.pdpark<wbr>@gmail.com</a>
-      <a class="btn main" href="mailto:soporte.pdpark@gmail.com?subject=Quiero%20PD%20Park" style="display:inline-flex;font:600 16px Inter,sans-serif;margin:0">Enviar correo</a>
+      <a class="btn main" href="mailto:soporte.pdpark@gmail.com?subject=Quiero%20probar%20PD%20Park%20gratis" style="display:inline-flex;font:600 16px Inter,sans-serif;margin:0">Pruébala gratis</a>
     </div>
   </div>
 </section>
@@ -261,7 +276,7 @@ footer a{color:#cfe9dc}
 <footer class="pad">
   <div class="wrap">
     <span>© 2026 PD Park · Sistema de administración y control de estacionamientos.</span>
-    <span>¿Ya eres cliente? <a href="consulta.html">Consulta tu estacionamiento</a></span>
+    <span><a href="privacidad.html">Aviso de privacidad</a> · ¿Ya eres cliente? <a href="consulta.html">Consulta tu estacionamiento</a></span>
   </div>
 </footer>
 </body>
