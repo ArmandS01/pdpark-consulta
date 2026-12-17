@@ -81,6 +81,14 @@ details.cut[open] summary{margin-bottom:8px}
 .st.ok{background:var(--brand-soft);color:var(--brand)}.st.pron{background:#fff3cc;color:#7a5a00}.st.venc{background:var(--bad);color:#fff}
 .pen .in{color:var(--brand);font-weight:700}
 .cveh{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.cveh b{display:block;font-size:14px}.cveh span{display:block;color:var(--muted)}
+textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}
+.ajf{display:flex;flex-direction:column;gap:4px}
+.ajchk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--ink);margin-top:10px}.ajchk input{width:22px;min-height:22px;height:22px;flex:none}
+.ajrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ajtype{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.ajlogo{max-width:180px;max-height:90px;display:block;margin:6px 0;background:#fff;border-radius:6px}.ajlogo[hidden]{display:none}
+.ajstate{border-radius:10px;padding:10px 12px;background:var(--brand-soft);font-size:14px;margin:0 0 6px}.ajstate.wait{background:#fff3cc;color:#5c4400}
+.ajsec{font:700 12px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 </style>
 
 </head><body>
@@ -179,6 +187,55 @@ details.cut[open] summary{margin-bottom:8px}
       <p class="note" id="cutArch" style="margin-top:0"></p>
       <p class="msg" id="cutMsg" role="status" style="margin:0 0 10px"></p>
       <div id="cutsList"></div>
+    </section>
+
+    <section class="card" style="margin-top:14px" id="ajCard">
+      <h2>Ajustes del estacionamiento</h2>
+      <p class="note" style="margin-top:0">Cambia los textos del boleto, el logo, las tarifas, el baño y la capacidad del teléfono del estacionamiento. Los cambios llegan al teléfono en unos minutos y el cajero los aplica al pulsar «Aceptar». Solo en PD Park Pro.</p>
+      <button class="btn" type="button" id="ajOpen">Cambiar ajustes</button>
+      <div id="ajBox" hidden>
+        <p class="msg" id="ajState" role="status"></p>
+        <div id="ajForm" class="ajf" hidden>
+          <div class="ajsec">Boleto</div>
+          <label for="ajName">Nombre del estacionamiento</label>
+          <input id="ajName" type="text" maxlength="60">
+          <label for="ajNote">Texto del boleto de entrada</label>
+          <textarea id="ajNote" rows="3" maxlength="400"></textarea>
+          <label for="ajNoteDay">Texto del boleto de todo el día</label>
+          <textarea id="ajNoteDay" rows="2" maxlength="400"></textarea>
+          <label for="ajXNote">Texto del boleto de salida</label>
+          <textarea id="ajXNote" rows="2" maxlength="400"></textarea>
+          <label>Ancho del papel</label>
+          <div class="ajrow"><label class="ajchk"><input type="radio" name="ajPaper" value="58">58 mm</label><label class="ajchk"><input type="radio" name="ajPaper" value="80">80 mm</label></div>
+          <label>Logo</label>
+          <img id="ajLogoImg" class="ajlogo" alt="Logo actual" hidden>
+          <p class="note" id="ajLogoNote"></p>
+          <div class="links"><label class="btn ghost" for="ajLogoFile" style="display:flex;align-items:center;justify-content:center;margin-top:6px;font-size:15px;color:var(--ink)">Elegir logo…</label><button class="btn ghost" type="button" id="ajLogoDel" style="margin-top:6px">Quitar logo</button></div>
+          <input id="ajLogoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <label for="ajLogoPct">Tamaño del logo (nivel 5 a 300; 143 = ancho completo del papel)</label>
+          <input id="ajLogoPct" type="number" min="5" max="300" step="5" inputmode="numeric">
+          <div class="ajsec">Tarifas</div>
+          <div id="ajTypes"></div>
+          <label for="ajTol">Tolerancia sin cobro (minutos)</label>
+          <input id="ajTol" type="number" min="0" max="600" step="1" inputmode="numeric">
+          <label class="ajchk"><input type="checkbox" id="ajLostOn">Cobrar boleto perdido</label>
+          <label for="ajLostFee">Precio del boleto perdido</label>
+          <input id="ajLostFee" type="number" min="0" step="1" inputmode="decimal">
+          <div class="ajsec">Baño</div>
+          <label class="ajchk"><input type="checkbox" id="ajBathOn">Cobrar baño</label>
+          <label for="ajBathName">Nombre</label>
+          <input id="ajBathName" type="text" maxlength="30" placeholder="Baño">
+          <label for="ajBathPrice">Precio</label>
+          <input id="ajBathPrice" type="number" min="0" step="1" inputmode="decimal">
+          <div class="ajsec">General</div>
+          <label for="ajCap">Capacidad (lugares)</label>
+          <input id="ajCap" type="number" min="1" step="1" inputmode="numeric">
+          <button class="btn" type="button" id="ajSend">Enviar al teléfono</button>
+          <button class="btn ghost" type="button" id="ajCancel" hidden>Cancelar el envío pendiente</button>
+          <p class="msg" id="ajMsg" role="status"></p>
+          <p class="note">No se pueden cambiar desde aquí las claves, los cajeros, la impresora ni Mercado Pago: eso se hace en el teléfono.</p>
+        </div>
+      </div>
     </section>
 
     <section class="card" style="margin-top:14px" id="bkCard">
@@ -479,9 +536,153 @@ details.cut[open] summary{margin-bottom:8px}
   $('cutXlsx').onclick=function(){cutMake().then(function(f){save(f.blob,f.name);cutSay('Listo: '+f.n+' cortes guardados en Descargas.')},function(){})};
   try{if(!$('bkShare').hidden)$('cutShare').hidden=false}catch(e){}
   $('cutShare').onclick=function(){cutMake().then(function(f){return navigator.share({files:[new File([f.blob],f.name,{type:f.blob.type})],title:f.name}).then(function(){cutSay('Listo.')})},function(){}).catch(function(e){if(e&&e.name==='AbortError')cutSay('')})};
-  $('demoBtn').onclick=function(){demo=true;data=demoData();cutsData=demoCuts();showBoard();render();renderCuts();age()};
+  /* ---------- ajustes del administrador (versión Pro) ---------- */
+  // El teléfono sube los ajustes que tiene (actual). Aquí se proponen cambios (nuevo): solo se envían los campos
+  // que cambiaste y el teléfono los aplica cuando el cajero pulsa «Aceptar». No viajan claves, cajeros ni la impresora.
+  var aj={row:null,base:null,norm:null,logo:undefined};
+  var AJ_DEMO={name:'ESTACIONAMIENTO CENTRO',note:'Se cobra por hora o fracción.',noteDay:'Válido hasta el cierre del día.',xnote:'Gracias por su visita.',paper:'58',logoPct:100,tol:10,lostOn:true,lostFee:150,bathOn:true,bathName:'Baño',bathPrice:7,capacity:60,
+    types:[{id:'auto',name:'Auto',rate:20,day:80,on:true},{id:'moto',name:'Moto',rate:10,day:40,on:true},{id:'t2',name:'Camioneta',esc:true,steps:[30,25,20],rate:30,day:120,on:false}]};
+  function ajReset(){aj={row:null,base:null,norm:null,logo:undefined};$('ajBox').hidden=true;$('ajOpen').hidden=false;$('ajForm').hidden=true;$('ajMsg').textContent='';$('ajState').textContent='';$('ajState').className='msg'}
+  function ajSay(t,bad){var m=$('ajMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')}
+  function ajFmt(s){try{return new Date(s).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return ''}}
+  function ajDev(){return ls().dev||'principal'}
+  function ajReq(method,q,body,prefer){
+    var c=ls();
+    return token(c).then(function(tk){var hd={apikey:c.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'};if(prefer)hd.Prefer=prefer;
+      return fx(base(c)+'/rest/v1/ajustes_remotos'+q,{method:method,headers:hd,body:body?JSON.stringify(body):undefined})})
+    .then(function(r){if(!r.ok)throw {code:r.status};return r.text().then(function(t){return t?JSON.parse(t):null})});
+  }
+  function ajErr(e){
+    if(e&&e.code===404)return 'Falta la tabla ajustes_remotos en tu proyecto: ejecuta otra vez el archivo supabase/configuracion.sql en el SQL Editor.';
+    if(e&&(e.code===401||e.code===403))return 'La sesión caducó. Toca «Salir» y vuelve a entrar.';
+    if(e&&e.code)return 'El servidor respondió con un error ('+e.code+').';
+    return 'No hay conexión. Intenta de nuevo.';
+  }
+  function ajNorm(v){v=v||{};return {name:v.name||'',note:v.note||'',noteDay:v.noteDay||'',xnote:v.xnote||'',paper:v.paper==='80'?'80':'58',logoPct:v.logoPct||100,tol:v.tol||0,lostOn:v.lostOn===true,lostFee:v.lostFee||0,bathOn:v.bathOn===true,bathName:v.bathName||'',bathPrice:v.bathPrice||0,capacity:v.capacity||50,types:Array.isArray(v.types)?v.types:[]}}
+  function ajState(){
+    var r=aj.row,e=$('ajState');if(!r){e.textContent='';return}
+    var t='',w=false;
+    if(r.estado==='pendiente'){t='Cambios enviados el '+ajFmt(r.updated_at)+'. Esperando que el cajero los acepte en el teléfono.';w=true}
+    else if(r.estado==='aplicado')t='El cajero aplicó los últimos cambios'+(r.visto_at?' el '+ajFmt(r.visto_at):'')+'.';
+    else if(r.estado==='rechazado')t='El cajero rechazó los últimos cambios'+(r.visto_at?' ('+ajFmt(r.visto_at)+')':'')+'.';
+    if(r.actual_at)t+=(t?' ':'')+'Ajustes del teléfono «'+ajDev()+'» al '+ajFmt(r.actual_at)+'.';
+    e.textContent=t;e.className='ajstate'+(w?' wait':'');$('ajCancel').hidden=r.estado!=='pendiente';
+  }
+  function ajLogoUI(src,big){
+    var im=$('ajLogoImg');
+    if(src&&/^data:image\//.test(src)){im.src=src;im.hidden=false}else{im.removeAttribute('src');im.hidden=true}
+    $('ajLogoNote').textContent=aj.logo===''?'El logo se quitará.':aj.logo?'Logo nuevo listo para enviar.':big?'El teléfono tiene un logo muy pesado para mostrarlo aquí. Si eliges otro, lo reemplaza.':src?'':'Sin logo.';
+    $('ajLogoDel').hidden=aj.logo===''||!(src||big);
+  }
+  function ajFill(v){
+    var n=ajNorm(v);
+    $('ajName').value=n.name;$('ajNote').value=n.note;$('ajNoteDay').value=n.noteDay;$('ajXNote').value=n.xnote;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="ajPaper"]'),function(r){r.checked=r.value===n.paper});
+    ajLogoUI(aj.logo!==undefined?aj.logo:v.logo,v.logoGrande);
+    $('ajLogoPct').value=n.logoPct;$('ajTol').value=n.tol;
+    $('ajLostOn').checked=n.lostOn;$('ajLostFee').value=n.lostFee;
+    $('ajBathOn').checked=n.bathOn;$('ajBathName').value=n.bathName;$('ajBathPrice').value=n.bathPrice;
+    $('ajCap').value=n.capacity;
+    var box=$('ajTypes');box.innerHTML='';
+    n.types.forEach(function(t,i){
+      var d=el('div','ajtype');d.setAttribute('data-id',t.id);
+      var id='ajT'+i;
+      var l1=el('label',null,'Tipo de vehículo');l1.htmlFor=id+'n';var nm=el('input');nm.id=id+'n';nm.type='text';nm.maxLength=30;nm.value=t.name||'';nm.className='tName';
+      d.appendChild(l1);d.appendChild(nm);
+      var row=el('div','ajrow'),a=el('div'),b=el('div');if(t.esc)d.appendChild(el('p','note','Cobro escalonado: escribe el precio de cada hora separado por comas; la última se repite.'));
+      var la=el('label',null,t.esc?'Por hora: 1ª, 2ª, 3ª…':'Por hora');la.htmlFor=id+'r';var ia=el('input');ia.id=id+'r';ia.className='tRate';
+      if(t.esc){ia.type='text';ia.inputMode='decimal';ia.value=(t.steps||[]).join(', ')}else{ia.type='number';ia.min='0';ia.step='1';ia.inputMode='decimal';ia.value=t.rate||0}
+      a.appendChild(la);a.appendChild(ia);
+      var lb=el('label',null,'Todo el día');lb.htmlFor=id+'d';var ib=el('input');ib.id=id+'d';ib.type='number';ib.min='0';ib.step='1';ib.inputMode='decimal';ib.value=t.day||0;ib.className='tDay';
+      b.appendChild(lb);b.appendChild(ib);row.appendChild(a);row.appendChild(b);d.appendChild(row);
+      var ck=el('label','ajchk'),cb=el('input');cb.type='checkbox';cb.checked=t.on!==false;cb.className='tOn';ck.appendChild(cb);ck.appendChild(document.createTextNode('Aparece en Entrada'));d.appendChild(ck);
+      box.appendChild(d);
+    });
+  }
+  function ajNumOf(s,max){if(String(s).trim()==='')return null;var v=Number(String(s).replace(',','.'));return isFinite(v)&&v>=0&&v<=max?Math.round(v*100)/100:null}
+  // Solo lo que cambió respecto a lo que tiene el teléfono
+  function ajCollect(){
+    var b=aj.norm,o={},err='';
+    function chg(k,v){if(v===null){err=err||'Revisa los números: solo cantidades de 0 en adelante.';return}if(JSON.stringify(v)!==JSON.stringify(b[k]))o[k]=v}
+    var nm=$('ajName').value.trim();if(!nm)err='Escribe el nombre del estacionamiento.';else chg('name',nm);
+    chg('note',$('ajNote').value);chg('noteDay',$('ajNoteDay').value);chg('xnote',$('ajXNote').value);
+    var pp=document.querySelector('input[name="ajPaper"]:checked');if(pp)chg('paper',pp.value);
+    if(aj.logo!==undefined)o.logo=aj.logo;
+    var lp=ajNumOf($('ajLogoPct').value,300);chg('logoPct',lp!==null&&lp>=5?Math.round(lp):null);
+    chg('tol',ajNumOf($('ajTol').value,600));
+    chg('lostOn',$('ajLostOn').checked);chg('lostFee',ajNumOf($('ajLostFee').value,100000));
+    chg('bathOn',$('ajBathOn').checked);chg('bathName',$('ajBathName').value.trim());chg('bathPrice',ajNumOf($('ajBathPrice').value,100000));
+    var cp=ajNumOf($('ajCap').value,100000);chg('capacity',cp!==null&&cp>=1?Math.round(cp):null);
+    var old={},ts=[],anyOn=false;b.types.forEach(function(t){old[t.id]=t});
+    Array.prototype.forEach.call(document.querySelectorAll('#ajTypes .ajtype'),function(d){
+      var t=old[d.getAttribute('data-id')];if(!t)return;var x={id:t.id},n=0;
+      var nm=d.querySelector('.tName').value.trim();if(!nm)err=err||'Cada tipo de vehículo necesita un nombre.';else if(nm!==t.name){x.name=nm;n++}
+      var rv=d.querySelector('.tRate').value;
+      if(t.esc){var st=rv.split(/[,;\s]+/).filter(function(s){return s!==''}).map(function(s){return ajNumOf(s,100000)});
+        if(!st.length||st.some(function(v){return v===null}))err=err||'En «'+(t.name||'')+'» escribe los precios por hora separados por coma, por ejemplo 20, 15, 10.';
+        else if(JSON.stringify(st)!==JSON.stringify(t.steps||[])){x.steps=st;n++}}
+      else{var r=ajNumOf(rv,100000);if(r===null)err=err||'Revisa el precio por hora de «'+(t.name||'')+'».';else if(r!==(t.rate||0)){x.rate=r;n++}}
+      var dv=ajNumOf(d.querySelector('.tDay').value,100000);if(dv===null)err=err||'Revisa el precio de todo el día de «'+(t.name||'')+'».';else if(dv!==(t.day||0)){x.day=dv;n++}
+      var on=d.querySelector('.tOn').checked;if(on)anyOn=true;if(on!==(t.on!==false)){x.on=on;n++}
+      if(n)ts.push(x);
+    });
+    if(b.types.length&&!anyOn)err=err||'Deja al menos un tipo de vehículo que aparezca en Entrada.';
+    if(ts.length)o.types=ts;
+    return {o:o,err:err};
+  }
+  function ajLoad(keepMsg){
+    if(!keepMsg)ajSay('');
+    if(demo){aj.row={estado:'aplicado',visto_at:new Date(Date.now()-3600000).toISOString(),actual_at:new Date(Date.now()-600000).toISOString(),actual:AJ_DEMO,ver:3};aj.base=AJ_DEMO;aj.norm=ajNorm(AJ_DEMO);aj.logo=undefined;ajFill(AJ_DEMO);ajState();$('ajForm').hidden=false;return Promise.resolve()}
+    $('ajState').className='msg';$('ajState').textContent='Buscando los ajustes del teléfono…';
+    return ajReq('GET','?select=actual,actual_at,nuevo,ver,estado,visto_at,updated_at&device=eq.'+encodeURIComponent(ajDev())+'&limit=1').then(function(rows){
+      var r=rows&&rows[0];aj.row=r||null;
+      if(!r||!r.actual){$('ajForm').hidden=true;$('ajState').className='ajstate wait';
+        $('ajState').textContent='El teléfono «'+ajDev()+'» todavía no ha enviado sus ajustes. En el teléfono: PD Park Pro, Ajustes › Respaldo en la nube conectado y «Recibir ajustes del administrador» marcado. Después abre la app y espera unos minutos.';return}
+      aj.base=r.actual;aj.norm=ajNorm(r.actual);aj.logo=undefined;
+      // si hay cambios esperando, el formulario los muestra para seguir editándolos
+      var view=JSON.parse(JSON.stringify(r.actual));
+      if(r.estado==='pendiente'&&r.nuevo){var nv=r.nuevo;Object.keys(nv).forEach(function(k){
+        if(k==='types'&&Array.isArray(nv.types)){(view.types||[]).forEach(function(t){nv.types.forEach(function(x){if(x&&x.id===t.id)Object.keys(x).forEach(function(q){t[q]=x[q]})})})}
+        else if(k==='logo')aj.logo=nv.logo;else view[k]=nv[k]})}
+      ajFill(view);ajState();$('ajForm').hidden=false;
+    }).catch(function(e){$('ajForm').hidden=true;$('ajState').className='msg bad';$('ajState').textContent=ajErr(e)});
+  }
+  $('ajOpen').onclick=function(){$('ajOpen').hidden=true;$('ajBox').hidden=false;ajLoad()};
+  $('ajLogoFile').onchange=function(){
+    var f=this.files&&this.files[0];this.value='';if(!f)return;
+    if(!/^image\/(png|jpeg|webp)$/.test(f.type)){ajSay('El logo debe ser una imagen PNG, JPG o WEBP.',true);return}
+    var u=URL.createObjectURL(f),im=new Image();
+    im.onload=function(){URL.revokeObjectURL(u);
+      // fondo blanco y como máximo 576 px de ancho (lo que imprime un papel de 80 mm): pesa poco y se ve igual
+      var W=Math.min(576,im.width),H=Math.max(1,Math.round(im.height*W/im.width)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+      var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(im,0,0,W,H);
+      var d=cv.toDataURL('image/png');if(d.length>300000)d=cv.toDataURL('image/jpeg',.85);
+      if(d.length>390000){ajSay('La imagen es demasiado pesada. Usa una más sencilla.',true);return}
+      aj.logo=d;ajLogoUI(d);ajSay('');
+    };
+    im.onerror=function(){URL.revokeObjectURL(u);ajSay('No se pudo abrir la imagen.',true)};
+    im.src=u;
+  };
+  $('ajLogoDel').onclick=function(){aj.logo='';ajLogoUI('')};
+  $('ajSend').onclick=function(){
+    var r=ajCollect();if(r.err){ajSay(r.err,true);return}
+    var pend=aj.row&&aj.row.estado==='pendiente';
+    if(!Object.keys(r.o).length){if(pend)$('ajCancel').onclick();else ajSay('No cambiaste nada.',true);return}
+    if(demo){ajSay('Es un ejemplo: no se envió nada.');return}
+    ajSay('Enviando…');var btn=$('ajSend');btn.disabled=true;
+    ajReq('POST','?on_conflict=user_id,device',{device:ajDev(),nuevo:r.o,ver:((aj.row&&aj.row.ver)||0)+1,estado:'pendiente',updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal')
+    .then(function(){btn.disabled=false;ajSay('Enviado. El cajero verá el aviso en el teléfono en unos minutos (al abrir la app o cada 5 minutos).');return ajLoad(true)})
+    .catch(function(e){btn.disabled=false;ajSay(ajErr(e),true)});
+  };
+  $('ajCancel').onclick=function(){
+    if(demo){ajSay('Es un ejemplo: no se envió nada.');return}
+    var v=aj.row&&aj.row.ver;if(!v)return;ajSay('Cancelando…');
+    ajReq('PATCH','?device=eq.'+encodeURIComponent(ajDev())+'&ver=eq.'+v+'&estado=eq.pendiente',{estado:'sin cambios',updated_at:new Date().toISOString()},'return=minimal')
+    .then(function(){ajSay('Envío cancelado: el teléfono se queda como estaba.');return ajLoad(true)}).catch(function(e){ajSay(ajErr(e),true)});
+  };
+  $('demoBtn').onclick=function(){ajReset();demo=true;data=demoData();cutsData=demoCuts();showBoard();render();renderCuts();age()};
   $('refresh').onclick=function(){if(demo){data=demoData();render()}else{fetchNow();fetchCuts()}};
-  $('logout').onclick=function(){var c=ls();lsSet({url:c.url,key:c.key,email:c.email,dev:c.dev});demo=false;data=null;cutsData=null;$('cutsList').innerHTML='';showLogin('')};
+  $('logout').onclick=function(){ajReset();var c=ls();lsSet({url:c.url,key:c.key,email:c.email,dev:c.dev});demo=false;data=null;cutsData=null;$('cutsList').innerHTML='';showLogin('')};
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){per=+b.getAttribute('data-per');Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()}});
   document.addEventListener('visibilitychange',function(){
     if(demo||!running)return;
