@@ -342,8 +342,12 @@ details.cut[open] summary{margin-bottom:8px}
 
   /* ---------- Supabase ---------- */
   function base(c){return String(c.url||'').replace(/\/+$/,'')}
+  // Seguridad: el correo y la contraseña solo se envían a un proyecto de Supabase (https://xxxx.supabase.co).
+  // Así un enlace modificado no puede mandar los datos de acceso a otro servidor.
+  function okUrl(u){return /^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/i.test(String(u||'').trim())}
+  function urlHost(u){try{return new URL(u).host}catch(e){return ''}}
   function fx(url,opt){var ac=new AbortController(),t=setTimeout(function(){ac.abort()},15000);opt.signal=ac.signal;return fetch(url,opt).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e})}
-  function auth(c,body,grant){return fx(base(c)+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{'Content-Type':'application/json',apikey:c.key},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw {code:r.status};return j},function(){throw {code:r.status}})})}
+  function auth(c,body,grant){if(!okUrl(c.url))return Promise.reject({code:0,url:1});return fx(base(c)+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{'Content-Type':'application/json',apikey:c.key},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw {code:r.status};return j},function(){throw {code:r.status}})})}
   function token(c){
     if(c.at&&c.exp&&Date.now()<c.exp-60000)return Promise.resolve(c.at);
     if(!c.rt)return Promise.reject({code:401});
@@ -369,10 +373,12 @@ details.cut[open] summary{margin-bottom:8px}
   function showLogin(msg){stop();running=false;$('board').hidden=true;$('login').hidden=false;var c=ls();
     if(!c.url&&DEF_URL&&DEF_KEY){c.url=DEF_URL;c.key=DEF_KEY}
     var pre=!!(c.url&&c.key)&&!advOpen;$('advFields').hidden=pre;$('advDev').hidden=pre;$('preNote').hidden=!pre;$('advBtn').hidden=!pre;
+    $('preNote').textContent='Este enlace ya trae los datos del estacionamiento (proyecto '+(urlHost(c.url)||'sin dirección')+'). Solo escribe tu correo y tu contraseña.';
     $('fUrl').value=c.url||'';$('fKey').value=c.key||'';$('fMail').value=c.email||'';$('fDev').value=c.dev||'';$('loginMsg').textContent=msg||'';$('loginMsg').className='msg'+(msg?' bad':'')}
 
   $('loginForm').addEventListener('submit',function(e){
     e.preventDefault();var c={url:$('fUrl').value.trim(),key:$('fKey').value.trim(),email:$('fMail').value.trim(),dev:$('fDev').value.trim()||'principal'},m=$('loginMsg');
+    if(!okUrl(c.url)){m.className='msg bad';m.textContent='La dirección del proyecto no es válida: debe ser de Supabase, como https://xxxx.supabase.co. Por seguridad no se envió tu contraseña.';return}
     m.className='msg';m.textContent='Conectando…';
     auth(c,{email:c.email,password:$('fPass').value},'password').then(function(j){
       c.at=j.access_token;c.rt=j.refresh_token;c.exp=Date.now()+(j.expires_in||3600)*1000;lsSet(c);$('fPass').value='';demo=false;showBoard();setLive(false,'Conectando…');start();
@@ -484,13 +490,16 @@ details.cut[open] summary{margin-bottom:8px}
 
   $('advBtn').onclick=function(){advOpen=true;showLogin('')};
   // Enlace compartido desde PD Park: consulta.html#u=<proyecto>&k=<anon key>&d=<teléfono>
+  var hashBad=false;
   (function(){
     var o={};location.hash.replace(/^#/,'').split('&').forEach(function(p){var i=p.indexOf('=');if(i>0){try{o[p.slice(0,i)]=decodeURIComponent(p.slice(i+1))}catch(e){}}});
-    if(!o.u||!o.k||!/^https:\/\//i.test(o.u))return;
+    if(!o.u||!o.k)return;
+    if(!okUrl(o.u)){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}hashBad=true;return}
     var c=ls();if(c.url!==o.u||c.key!==o.k)c={};   // otro proyecto: se cierra la sesión anterior
     c.url=o.u;c.key=o.k;if(o.d)c.dev=o.d;lsSet(c);
     try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   })();
+  if(hashBad)setTimeout(function(){if(!$('login').hidden){var m=$('loginMsg');m.className='msg bad';m.textContent='El enlace que abriste no es de un proyecto de PD Park y se ignoró. Pide el enlace desde la app (Ajustes › Respaldos).'}},0);
   if(/[#&]demo\b/.test(location.hash)){demo=true;data=demoData();cutsData=demoCuts();showBoard();render();renderCuts();age()}
   else if(ls().rt){showBoard();setLive(false,'Conectando…');start()}
   else showLogin('');
