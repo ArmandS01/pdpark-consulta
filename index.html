@@ -80,6 +80,7 @@ h2{font-size:clamp(30px,3.6vw,44px);max-width:20em}
 .tkNote{grid-column:1/-1;margin:0;color:var(--mute);font-size:14px;text-align:center}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px}
 .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.steps.s4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .step .n{font:800 40px "Inter Tight",sans-serif;color:var(--g);line-height:1}
 .step h3{font-size:20px;margin:10px 0 6px}
 .step p{margin:0;color:var(--mute);font-size:16px}
@@ -101,7 +102,7 @@ footer a{color:#cfe9dc}
 .feat{grid-template-columns:repeat(2,minmax(0,1fr))}
 .f:nth-child(3n+2),.f:nth-child(3n){padding-left:0;border-left:0}
 .f:nth-child(2n){padding-left:20px;border-left:1px solid var(--line)}
-.steps{grid-template-columns:minmax(0,1fr)}
+.steps,.steps.s4{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:560px){
 .navlinks{display:none}
@@ -238,10 +239,11 @@ footer a{color:#cfe9dc}
 <section id="seguridad" class="pad">
   <div class="wrap">
     <h2>Tu información y tu dinero, seguros</h2>
-    <div class="steps">
+    <div class="steps s4">
       <div class="step"><h3>Tus datos son tuyos</h3><p>Se guardan en tu teléfono y funcionan sin internet. No vendemos datos ni mostramos publicidad.</p></div>
       <div class="step"><h3>No se pierden boletos</h3><p>Cada movimiento se guarda dos veces. Si el equipo se apaga de golpe, la app recupera todo al abrir.</p></div>
       <div class="step"><h3>El dinero llega directo</h3><p>Los cobros con Mercado Pago van a tu cuenta. La clave nunca se guarda en el teléfono.</p></div>
+      <div class="step"><h3>Te ayudamos a distancia, sin ver tu dinero</h3><p>Con PD Park Pro configuramos tu teléfono desde lejos: tarifas, textos y logo del boleto, baño y capacidad. El cajero acepta cada cambio antes de aplicarlo, y nosotros no vemos tus ingresos, cortes ni boletos.</p></div>
     </div>
     <p class="sub" style="margin-top:20px"><a href="privacidad.html">Lee el aviso de privacidad</a></p>
   </div>
