@@ -67,7 +67,12 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 .kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
 .ficha{border:2px dashed var(--brand);border-radius:14px;padding:14px;background:var(--surface)}
 .pw{font:700 28px/1.1 var(--num);letter-spacing:.04em;white-space:nowrap;background:var(--brand-soft);border-radius:10px;padding:8px 12px;display:inline-block;margin:4px 0;user-select:all;overflow-wrap:anywhere}
-.ficha .kv{grid-template-columns:auto minmax(0,1fr)}.ficha ol{padding-left:20px;margin:8px 0 0;font-size:14px}.ficha li{margin:4px 0}
+.ficha .kv{grid-template-columns:auto minmax(0,1fr)}.fqr{display:flex;gap:14px;align-items:center;margin-top:12px;padding:10px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.fqr #fQr{flex:none;width:168px;height:168px}.fqr #fQr img,.fqr #fQr canvas{width:168px!important;height:168px!important;display:block}
+.fqr p{margin:0;font-size:14px;color:#16201b}.fqr small{display:block;color:#5d6a63;font-size:12px;margin-top:6px}
+@media (max-width:420px){.fqr{flex-direction:column;align-items:flex-start}}
+@media (max-width:480px){.ficha .kv{grid-template-columns:1fr;gap:2px}.ficha .pw{font-size:24px}}
+.ficha ol{padding-left:20px;margin:8px 0 0;font-size:14px}.ficha li{margin:4px 0}
 .warnbox{border-radius:10px;padding:10px 12px;background:var(--warn-soft);color:var(--warn-ink);font-size:14px;margin-top:10px}
 .empty{color:var(--muted);text-align:center;padding:18px 8px;font-size:15px}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--ink);margin-top:10px}.chk input{width:22px;min-height:22px;height:22px;flex:none}
@@ -152,6 +157,11 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
       <h2>Datos para el cliente</h2>
       <h3 id="fNombre"></h3>
       <dl class="kv" style="margin-top:10px"><dt>Correo</dt><dd id="fCorreo"></dd><dt>Contraseña</dt><dd><span class="pw" id="fClave"></span></dd></dl>
+      <div class="fqr" id="fQrBox" hidden><div id="fQr" role="img" aria-label="Código QR de conexión"></div>
+        <p><b>Conexión rápida:</b> en el teléfono, PD Park › Ajustes › Respaldos › <b>«Escanear QR de conexión»</b> y apunta la cámara aquí. Se conecta solo, sin escribir nada.
+        <small>El QR lleva la contraseña: muéstralo solo al cliente y no lo publiques.</small></p></div>
+      <p class="note" id="fQrNo" hidden></p>
+      <p class="note" style="margin-top:10px"><b>O a mano:</b></p>
       <ol>
         <li>En el teléfono: <b>PD Park › Ajustes › Respaldos</b>.</li>
         <li>Marca <b>Activar respaldo en la nube</b> y <b>Respaldar con la cuenta de PD Park</b>.</li>
@@ -388,12 +398,25 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 
   /* ---------- ficha con la contraseña ---------- */
   function consultaLink(){var c=ls();if(demo||!c.url||!c.key)return '';return location.href.replace(/[#?].*$/,'').replace(/[^\/]*$/,'')+'consulta.html#u='+encodeURIComponent(c.url)+'&k='+encodeURIComponent(c.key)+'&d=principal'}
+  // Librería de QR dentro del sitio (no se pide a otro servidor); el navegador comprueba su huella antes de usarla
+  var QR_URL='lib/qrcode-1.0.0.min.js',QR_SRI='sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU';
+  function loadQr(){if(window.QRCode)return Promise.resolve();return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=QR_URL;sc.integrity=QR_SRI;sc.onload=function(){window.QRCode?ok():no()};sc.onerror=no;document.head.appendChild(sc)})}
+  // Lo que lee la app: PDPARK-NUBE1|<proyecto>|<clave pública>|<correo>|<contraseña>
+  function qrPayload(correo,clave){var c=demo?{url:'https://abcdefghijklmnopqrst.supabase.co',key:'clave-publica-de-ejemplo-0123456789'}:ls();if(!okUrl(c.url)||!c.key)return '';return ['PDPARK-NUBE1',base(c),c.key,correo,clave].join('|')}
+  function fichaQr(correo,clave){
+    var box=$('fQr'),no=$('fQrNo');box.innerHTML='';$('fQrBox').hidden=true;no.hidden=true;
+    var t=qrPayload(correo,clave);if(!t)return;
+    loadQr().then(function(){if($('fClave').textContent!==clave)return;box.innerHTML='';
+      new QRCode(box,{text:t,width:336,height:336,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+      box.removeAttribute('title');$('fQrBox').hidden=false})
+    .catch(function(){no.textContent='No se pudo crear el QR en este navegador. Usa los pasos de abajo.';no.hidden=false});
+  }
   function ficha(nombre,correo,clave){
     view('list');$('fNombre').textContent=nombre;$('fCorreo').textContent=correo;$('fClave').textContent=clave;
     var lk=consultaLink();$('fLinkTxt').textContent=lk?'Para ver su estacionamiento desde otro celular o computadora: '+lk+' (entra con el mismo correo y contraseña).':'Para ver su estacionamiento desde otro celular o computadora, comparte la página de consulta desde el teléfono (Ajustes › Respaldos › Compartir la página de consulta).';
-    $('fichaCard').hidden=false;say('fMsg','');$('fichaCard').scrollIntoView({block:'start'});
+    $('fichaCard').hidden=false;say('fMsg','');fichaQr(correo,clave);$('fichaCard').scrollIntoView({block:'start'});
   }
-  $('fClose').onclick=function(){$('fichaCard').hidden=true;$('fClave').textContent=''};
+  $('fClose').onclick=function(){$('fichaCard').hidden=true;$('fClave').textContent='';$('fQr').innerHTML='';$('fQrBox').hidden=true};
   $('fPrint').onclick=function(){window.print()};
   $('fCopy').onclick=function(){
     var t='PD Park Pro · '+$('fNombre').textContent+'\nCorreo: '+$('fCorreo').textContent+'\nContraseña: '+$('fClave').textContent+
