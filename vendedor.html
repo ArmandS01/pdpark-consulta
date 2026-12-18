@@ -83,8 +83,11 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 [hidden]{display:none!important}
 @media print{
   body{background:#fff;color:#000;padding:0}.wrap>*:not(#fichaCard){display:none!important}
-  #fichaCard{display:block!important;border:0}#fichaCard .noprint{display:none!important}.ficha{border-color:#000}.pw{background:#eee}
+  #fichaCard{display:block!important;border:0}#fichaCard .noprint{display:none!important}.ficha{border-color:#000}.pw{background:#eee}.ficha.conQr .pwRow,.ficha.conQr .aMano,#fMsg{display:none!important}.ficha:not(.conQr) #fDots{display:none!important}.ficha:not(.conQr) #fClave{display:inline-block!important}
 }
+.pwWrap{position:relative;display:block}.pwWrap>input{padding-right:54px}
+.pwEye{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:46px;height:42px;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted,#5d6a63);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none}
+.pwEye svg{width:22px;height:22px;pointer-events:none}.pwEye[aria-pressed=true]{color:var(--ink)}
 </style>
 </head><body>
 <div class="wrap">
@@ -156,18 +159,18 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="ficha">
       <h2>Datos para el cliente</h2>
       <h3 id="fNombre"></h3>
-      <dl class="kv" style="margin-top:10px"><dt>Correo</dt><dd id="fCorreo"></dd><dt>Contraseña</dt><dd><span class="pw" id="fClave"></span></dd></dl>
+      <dl class="kv" style="margin-top:10px"><dt>Correo</dt><dd id="fCorreo"></dd><dt class="pwRow">Contraseña</dt><dd class="pwRow"><span class="pw" id="fDots" aria-label="Contraseña oculta">••••-••••-••••</span><span class="pw" id="fClave" hidden></span> <button class="btn ghost small noprint" type="button" id="fVer" aria-pressed="false">Mostrar contraseña</button></dd></dl>
       <div class="fqr" id="fQrBox" hidden><div id="fQr" role="img" aria-label="Código QR de conexión"></div>
         <p><b>Conexión rápida:</b> en el teléfono, PD Park › Ajustes › Respaldos › <b>«Escanear QR de conexión»</b> y apunta la cámara aquí. Se conecta solo, sin escribir nada.
-        <small>El QR lleva la contraseña: muéstralo solo al cliente y no lo publiques.</small></p></div>
+        <small>El QR lleva la contraseña: muéstralo solo al cliente y no lo publiques.<span class="noprint"> Al imprimir, la contraseña escrita no sale: solo el QR.</span></small></p></div>
       <p class="note" id="fQrNo" hidden></p>
-      <p class="note" style="margin-top:10px"><b>O a mano:</b></p>
+      <div class="aMano"><p class="note" style="margin-top:10px"><b>O a mano</b> (toca «Mostrar contraseña» para verla):</p>
       <ol>
         <li>En el teléfono: <b>PD Park › Ajustes › Respaldos</b>.</li>
         <li>Marca <b>Activar respaldo en la nube</b> y <b>Respaldar con la cuenta de PD Park</b>.</li>
-        <li>Escribe el correo y la contraseña de arriba y toca <b>Conectar</b>.</li>
+        <li>Escribe el correo y la contraseña y toca <b>Conectar</b>.</li>
         <li>Opcional: marca <b>Enviar estadísticas en vivo</b> y <b>Recibir ajustes del administrador</b>.</li>
-      </ol>
+      </ol></div>
       <p class="note" id="fLinkTxt"></p>
     </div>
     <div class="warnbox noprint">Esta contraseña se muestra <b>solo esta vez</b>. Cópiala o imprímela ahora. Si se pierde, crea una nueva desde el cliente.</div>
@@ -270,6 +273,21 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)},CK='pdpark:vendedor',FN='/functions/v1/pd-vendedor',demo=false,clientes=[],cur=null,tab='aj';
+  /* Botón «ver contraseña» en las cajas de contraseña; se vuelve a ocultar al salir de la caja */
+  (function(){
+    var EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+        NOEYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+    document.querySelectorAll('input[type=password]').forEach(function(i){
+      var w=document.createElement('span');w.className='pwWrap';i.parentNode.insertBefore(w,i);w.appendChild(i);
+      var b=document.createElement('button');b.type='button';b.className='pwEye';
+      var set=function(ver){i.type=ver?'text':'password';b.innerHTML=ver?NOEYE:EYE;b.setAttribute('aria-pressed',ver?'true':'false');b.setAttribute('aria-label',ver?'Ocultar contraseña':'Ver contraseña')};
+      set(false);
+      b.addEventListener('pointerdown',function(e){e.preventDefault()});b.addEventListener('mousedown',function(e){e.preventDefault()});
+      b.onclick=function(){set(i.type==='password');try{i.focus({preventScroll:true})}catch(e){}};
+      i.addEventListener('blur',function(){if(i.type!=='password')set(false)});
+      w.appendChild(b);
+    });
+  })();
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
   function ls(){try{return JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){return {}}}
   function lsSet(o){try{localStorage.setItem(CK,JSON.stringify(o))}catch(e){}}
@@ -404,19 +422,21 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
   // Lo que lee la app: PDPARK-NUBE1|<proyecto>|<clave pública>|<correo>|<contraseña>
   function qrPayload(correo,clave){var c=demo?{url:'https://abcdefghijklmnopqrst.supabase.co',key:'clave-publica-de-ejemplo-0123456789'}:ls();if(!okUrl(c.url)||!c.key)return '';return ['PDPARK-NUBE1',base(c),c.key,correo,clave].join('|')}
   function fichaQr(correo,clave){
-    var box=$('fQr'),no=$('fQrNo');box.innerHTML='';$('fQrBox').hidden=true;no.hidden=true;
+    var box=$('fQr'),no=$('fQrNo'),fc=document.querySelector('#fichaCard .ficha');box.innerHTML='';$('fQrBox').hidden=true;no.hidden=true;fc.classList.remove('conQr');
     var t=qrPayload(correo,clave);if(!t)return;
     loadQr().then(function(){if($('fClave').textContent!==clave)return;box.innerHTML='';
       new QRCode(box,{text:t,width:336,height:336,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
-      box.removeAttribute('title');$('fQrBox').hidden=false})
+      box.removeAttribute('title');$('fQrBox').hidden=false;fc.classList.add('conQr')})
     .catch(function(){no.textContent='No se pudo crear el QR en este navegador. Usa los pasos de abajo.';no.hidden=false});
   }
   function ficha(nombre,correo,clave){
-    view('list');$('fNombre').textContent=nombre;$('fCorreo').textContent=correo;$('fClave').textContent=clave;
+    view('list');$('fNombre').textContent=nombre;$('fCorreo').textContent=correo;$('fClave').textContent=clave;fVer(false);
     var lk=consultaLink();$('fLinkTxt').textContent=lk?'Para ver su estacionamiento desde otro celular o computadora: '+lk+' (entra con el mismo correo y contraseña).':'Para ver su estacionamiento desde otro celular o computadora, comparte la página de consulta desde el teléfono (Ajustes › Respaldos › Compartir la página de consulta).';
     $('fichaCard').hidden=false;say('fMsg','');fichaQr(correo,clave);$('fichaCard').scrollIntoView({block:'start'});
   }
   $('fClose').onclick=function(){$('fichaCard').hidden=true;$('fClave').textContent='';$('fQr').innerHTML='';$('fQrBox').hidden=true};
+  function fVer(ver){$('fClave').hidden=!ver;$('fDots').hidden=ver;$('fVer').textContent=ver?'Ocultar contraseña':'Mostrar contraseña';$('fVer').setAttribute('aria-pressed',ver?'true':'false')}
+  $('fVer').onclick=function(){fVer($('fClave').hidden)};
   $('fPrint').onclick=function(){window.print()};
   $('fCopy').onclick=function(){
     var t='PD Park Pro · '+$('fNombre').textContent+'\nCorreo: '+$('fCorreo').textContent+'\nContraseña: '+$('fClave').textContent+
