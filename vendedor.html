@@ -735,12 +735,12 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
         ia.type=ok.type='button';ia.hidden=!pqIa;var deIa=false;
         ia.onclick=function(){ia.disabled=true;m.textContent='La IA está escribiendo una sugerencia…';m.className='msg';
           call('ia_sugerir',{pid:p.id}).then(function(j){ia.disabled=false;t.value=j.sugerencia||'';deIa=true;m.textContent='Revisa y corrige la sugerencia antes de enviarla.';m.className='msg ok';t.focus()},
-            function(e){ia.disabled=false;m.textContent=err(e);m.className='msg bad'})};
+            function(e){ia.disabled=false;m.textContent=e&&e.error==='no_es_tuyo'?'El cliente borró esta pregunta desde su app.':err(e);m.className='msg bad'})};
         ok.onclick=function(){var r=t.value.trim();if(r.length<2){m.textContent='Escribe la respuesta.';m.className='msg bad';return}
           ok.disabled=true;m.textContent='Enviando…';m.className='msg';
           call('responder',{pid:p.id,respuesta:r,ia:deIa}).then(function(){m.textContent='Respuesta enviada.';m.className='msg ok';
             clientes.forEach(function(c){if(c.id===p.user_id&&c.preguntas)c.preguntas--});setTimeout(pqLoad,700)},
-            function(e){ok.disabled=false;m.textContent=err(e);m.className='msg bad'})};
+            function(e){ok.disabled=false;m.textContent=e&&e.error==='no_es_tuyo'?'El cliente borró esta pregunta desde su app.':err(e);m.className='msg bad'})};
         lk.appendChild(ok);lk.appendChild(ia);d.appendChild(lk);d.appendChild(m);
       }
       box.appendChild(d);
