@@ -173,6 +173,16 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
       </div>
       <p class="note" id="pqIaNote" hidden></p>
     </div>
+    <div class="card" id="tgCard" style="margin-top:10px">
+      <h2>Avisos por Telegram</h2>
+      <p class="note" style="margin-top:0" id="tgTxt">Revisando…</p>
+      <div class="links" style="margin-top:8px">
+        <button class="btn" type="button" id="tgOn" hidden>Conectar Telegram</button>
+        <button class="btn ghost" type="button" id="tgTest" hidden>Enviar prueba</button>
+        <button class="btn ghost" type="button" id="tgOff" hidden>Quitar avisos</button>
+      </div>
+      <p class="msg" id="tgMsg" role="status"></p>
+    </div>
     <p class="msg" id="pqMsg" role="status"></p>
     <div id="pqList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
   </section>
@@ -361,6 +371,8 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     tabla_preguntas:'Falta la tabla de preguntas: ejecuta supabase/ayuda.sql en el SQL Editor.',
     ia_no_config:'La IA no está activada: guarda el secreto ANTHROPIC_API_KEY en Supabase (Edge Functions › Secrets).',
     ia_clave:'La clave de la IA no es válida. Revisa el secreto ANTHROPIC_API_KEY.',ia_ocupada:'La IA está ocupada. Intenta en un minuto.',
+    tg_no_config:'Falta el bot: guarda el secreto TELEGRAM_BOT_TOKEN en Supabase (Edge Functions › Secrets).',
+    tg_error:'Telegram no respondió. Revisa el token del bot o intenta en un momento.',tg_sin_vincular:'Primero conecta tu Telegram.',
     ia_rechazo:'La IA no quiso responder esa pregunta. Contéstala tú.',ia_vacia:'La IA no dio respuesta. Intenta de nuevo o contéstala tú.',ia_error:'La IA no respondió. Intenta de nuevo o contéstala tú.',interno:'Hubo un error en la nube. Intenta de nuevo.'};
   function err(e){
     if(e&&e.error&&ERR[e.error])return ERR[e.error];
@@ -386,7 +398,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     say('loginMsg','Entrando…');
     auth(c,{email:c.email,password:$('fPass').value},'password').then(function(j){
       c.at=j.access_token;c.rt=j.refresh_token;c.exp=Date.now()+(j.expires_in||3600)*1000;lsSet(c);$('fPass').value='';demo=false;
-      return call('yo').then(function(y){$('who').textContent='Vendedor: '+y.email;loadList()});
+      return call('yo').then(function(y){$('who').textContent='Vendedor: '+y.email;loadList().then(function(){if(abrirPreg){abrirPreg=false;$('pregBtn').onclick()}})});
     }).catch(function(er){
       if(er&&er.error==='no_vendedor'){var c2=ls();lsSet({url:c2.url,key:c2.key,email:c2.email});say('loginMsg',ERR.no_vendedor,'bad');return}
       say('loginMsg',er&&er.code===400?'Correo o contraseña incorrectos.':err(er),'bad');
@@ -734,7 +746,33 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
       box.appendChild(d);
     });
   }
-  $('pregBtn').onclick=function(){pqTodas=false;pqLoad()};
+  /* Avisos por Telegram: el bot le escribe al vendedor cuando un cliente pregunta (solo nombre y teléfono) */
+  var tgPoll=null;
+  function tgUi(j){
+    clearInterval(tgPoll);
+    if(!j.config){$('tgTxt').innerHTML='Recibe un mensaje en tu celular cuando un cliente te pregunte algo. Para activarlo, crea tu bot con <b>@BotFather</b> en Telegram y guarda su token como secreto <b>TELEGRAM_BOT_TOKEN</b> en Supabase (Edge Functions › Secrets).';
+      $('tgOn').hidden=$('tgTest').hidden=$('tgOff').hidden=true;return}
+    $('tgTxt').textContent=j.vinculado?'Conectado: cuando un cliente te pregunte algo, te llega un mensaje de @'+j.bot+' (solo el nombre del estacionamiento y del teléfono, no el texto).':
+      'Recibe un mensaje de @'+j.bot+' en tu celular cuando un cliente te pregunte algo. Toca «Conectar Telegram» y en Telegram toca «Iniciar».';
+    $('tgOn').hidden=!!j.vinculado;$('tgTest').hidden=$('tgOff').hidden=!j.vinculado;
+  }
+  function tgLoad(){say('tgMsg','');return call('tg_estado').then(tgUi,function(e){$('tgTxt').textContent='';say('tgMsg',err(e),'bad')})}
+  $('tgOn').onclick=function(){
+    var w=null;try{w=window.open('about:blank','_blank')}catch(e){}
+    say('tgMsg','Abriendo Telegram…');
+    call('tg_vincular',{panel:location.href}).then(function(j){
+      if(w&&!w.closed)w.location.href=j.link;else location.href=j.link;
+      say('tgMsg','En Telegram toca «Iniciar». Esta página lo detecta sola en unos segundos.');
+      var n=0;clearInterval(tgPoll);tgPoll=setInterval(function(){
+        if(++n>40||$('pregView').hidden){clearInterval(tgPoll);return}
+        call('tg_revisar').then(function(r){if(r.vinculado){clearInterval(tgPoll);say('tgMsg','¡Listo! Telegram quedó conectado.','ok');tgLoad().then(function(){say('tgMsg','¡Listo! Telegram quedó conectado.','ok')})}},function(){});
+      },3000);
+    },function(e){if(w)try{w.close()}catch(x){}say('tgMsg',err(e),'bad')});
+  };
+  $('tgTest').onclick=function(){say('tgMsg','Enviando…');call('tg_probar').then(function(){say('tgMsg','Prueba enviada: revisa tu Telegram.','ok')},function(e){say('tgMsg',err(e),'bad')})};
+  $('tgOff').onclick=function(){if(!confirm('¿Dejar de recibir avisos por Telegram?'))return;call('tg_quitar').then(tgLoad,function(e){say('tgMsg',err(e),'bad')})};
+
+  $('pregBtn').onclick=function(){pqTodas=false;pqLoad();tgLoad()};
   $('pqNuevas').onclick=function(){pqTodas=false;pqLoad()};$('pqTodas').onclick=function(){pqTodas=true;pqLoad()};
   $('pregBack').onclick=function(){cur=null;loadList()};
 
@@ -762,6 +800,11 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     var dclave=function(){var A='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';var b=new Uint8Array(12);crypto.getRandomValues(b);for(var i=0;i<12;i++)s+=A[b[i]%55];return s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8)};
     if(a==='yo')return dly({ok:true,email:'vendedor@ejemplo.com',clientes:DM.clientes.length});
     if(a==='lista')return dly({clientes:JSON.parse(JSON.stringify(DM.clientes))});
+    if(a==='tg_estado')return dly({config:true,bot:'PDParkAvisosBot',vinculado:!!DM.tg});
+    if(a==='tg_vincular')return dly({ok:true,bot:'PDParkAvisosBot',link:'about:blank'});
+    if(a==='tg_revisar'){DM.tg=true;return dly({vinculado:true})}
+    if(a==='tg_probar')return DM.tg?dly({ok:true}):Promise.reject({code:400,error:'tg_sin_vincular'});
+    if(a==='tg_quitar'){DM.tg=false;return dly({ok:true})}
     if(a==='preguntas'){var nm={};DM.clientes.forEach(function(x){nm[x.id]=x.nombre});
       return dly({ia:true,preguntas:DM.pq.filter(function(p){return o.todas||p.estado==='nueva'}).map(function(p){return Object.assign({cliente:nm[p.user_id]},p)})})}
     if(a==='ia_sugerir'||a==='responder'){var q=null;DM.pq.forEach(function(p){if(p.id===o.pid)q=p});if(!q)return Promise.reject({code:404,error:'no_es_tuyo'});
@@ -796,8 +839,10 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
     if(!okUrl(o.u)||!o.k)return;var c=ls();if(c.url!==o.u){c={url:o.u,key:o.k}}else c.key=o.k;lsSet(c);
   })();
+  var abrirPreg=/[#&]preguntas\b/.test(location.hash);
+  if(abrirPreg)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   if(/[#&]demo\b/.test(location.hash)){$('demoBtn').onclick()}
-  else{var c0=ls();if(c0.rt){call('yo').then(function(y){$('who').textContent='Vendedor: '+y.email;loadList()},function(e){showLogin(e&&e.code===401||(e&&e.error==='sesion')?'La sesión caducó. Vuelve a entrar.':err(e))})}else showLogin('')}
+  else{var c0=ls();if(c0.rt){call('yo').then(function(y){$('who').textContent='Vendedor: '+y.email;loadList().then(function(){if(abrirPreg)$('pregBtn').onclick()})},function(e){showLogin(e&&e.code===401||(e&&e.error==='sesion')?'La sesión caducó. Vuelve a entrar.':err(e))})}else showLogin('')}
 })();
 </script>
 </body></html>
