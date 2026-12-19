@@ -74,6 +74,11 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 @media (max-width:480px){.ficha .kv{grid-template-columns:1fr;gap:2px}.ficha .pw{font-size:24px}}
 .ficha ol{padding-left:20px;margin:8px 0 0;font-size:14px}.ficha li{margin:4px 0}
 .warnbox{border-radius:10px;padding:10px 12px;background:var(--warn-soft);color:var(--warn-ink);font-size:14px;margin-top:10px}
+.pq{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.pq.nueva{border-color:var(--amber)}.pq .qt{font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+.pq .an{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.pq textarea{margin-top:8px;min-height:110px}.pq .links{margin-top:8px}
+.badge{display:inline-block;min-width:22px;padding:2px 7px;border-radius:999px;background:var(--amber);color:#2b2100;font:700 13px/1.2 var(--font);margin-left:6px;text-align:center}
 .empty{color:var(--muted);text-align:center;padding:18px 8px;font-size:15px}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--ink);margin-top:10px}.chk input{width:22px;min-height:22px;height:22px;flex:none}
 .ajtype{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
@@ -127,6 +132,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="links" style="margin-top:4px">
       <button class="btn" type="button" id="newBtn">+ Nuevo cliente</button>
       <button class="btn ghost" type="button" id="impBtn">Agregar cuenta existente</button>
+      <button class="btn ghost" type="button" id="pregBtn">Preguntas<span class="badge" id="pregN" hidden></span></button>
     </div>
 
     <div class="card" id="newCard" hidden style="margin-top:14px">
@@ -153,6 +159,22 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="search" style="margin-top:14px"><input id="q" type="search" placeholder="Buscar por nombre, correo o contacto" aria-label="Buscar cliente"><button class="btn ghost small" id="reload" type="button" style="min-height:46px">Actualizar</button></div>
     <p class="msg" id="listMsg" role="status"></p>
     <div id="list" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+  </section>
+
+  <!-- ===== Preguntas de ayuda que mandan los teléfonos ===== -->
+  <section id="pregView" hidden>
+    <button class="back" type="button" id="pregBack">← Clientes</button>
+    <div class="card">
+      <h2>Preguntas de tus clientes</h2>
+      <p class="note" style="margin-top:0">Llegan desde la app (Acerca de › Ayuda y preguntas). Tu respuesta aparece en su teléfono con un aviso.</p>
+      <div class="tabs" role="group" aria-label="Filtro de preguntas" style="margin-top:10px">
+        <button type="button" id="pqNuevas" aria-pressed="true">Sin responder</button>
+        <button type="button" id="pqTodas" aria-pressed="false">Todas</button>
+      </div>
+      <p class="note" id="pqIaNote" hidden></p>
+    </div>
+    <p class="msg" id="pqMsg" role="status"></p>
+    <div id="pqList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
   </section>
 
   <!-- ===== Ficha para el cliente (después de crear o cambiar contraseña) ===== -->
@@ -335,7 +357,11 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     tabla_mp:'Falta la tabla de Mercado Pago: ejecuta supabase/mercado-pago.sql en el SQL Editor.',
     sin_ajustes:'Ese teléfono todavía no envía sus ajustes.',sin_cambios:'No cambiaste nada.',grande:'Los cambios pesan demasiado (probablemente el logo). Usa una imagen más sencilla.',
     formato:'El token debe empezar con APP_USR- (producción) o TEST- (prueba).',clave:'Mercado Pago no aceptó ese token. Revisa que esté completo y que sea el de producción.',
-    pais:'Esa cuenta de Mercado Pago no es de México.',interno:'Hubo un error en la nube. Intenta de nuevo.'};
+    pais:'Esa cuenta de Mercado Pago no es de México.',
+    tabla_preguntas:'Falta la tabla de preguntas: ejecuta supabase/ayuda.sql en el SQL Editor.',
+    ia_no_config:'La IA no está activada: guarda el secreto ANTHROPIC_API_KEY en Supabase (Edge Functions › Secrets).',
+    ia_clave:'La clave de la IA no es válida. Revisa el secreto ANTHROPIC_API_KEY.',ia_ocupada:'La IA está ocupada. Intenta en un minuto.',
+    ia_rechazo:'La IA no quiso responder esa pregunta. Contéstala tú.',ia_vacia:'La IA no dio respuesta. Intenta de nuevo o contéstala tú.',ia_error:'La IA no respondió. Intenta de nuevo o contéstala tú.',interno:'Hubo un error en la nube. Intenta de nuevo.'};
   function err(e){
     if(e&&e.error&&ERR[e.error])return ERR[e.error];
     if(e&&e.code===404)return 'Falta instalar la función pd-vendedor en la nube (Edge Functions).';
@@ -345,7 +371,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
   }
 
   /* ---------- pantallas ---------- */
-  function view(v){$('login').hidden=v!=='login';$('listView').hidden=v!=='list';$('detView').hidden=v!=='det';$('logout').hidden=v==='login';if(v!=='list')$('fichaCard').hidden=true;window.scrollTo(0,0)}
+  function view(v){$('login').hidden=v!=='login';$('listView').hidden=v!=='list';$('detView').hidden=v!=='det';$('pregView').hidden=v!=='preg';$('logout').hidden=v==='login';if(v!=='list')$('fichaCard').hidden=true;window.scrollTo(0,0)}
   function showLogin(msg){
     view('login');var c=ls(),pre=!!(c.url&&c.key)&&!showLogin.adv;
     $('advFields').hidden=pre;$('advBtn').hidden=!pre;$('preNote').hidden=!pre;
@@ -381,13 +407,14 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     var q=$('q').value.trim().toLowerCase(),box=$('list'),n=0,ok=0,w=0;box.innerHTML='';
     clientes.forEach(function(c){var s=estado(c);if(s.ok)ok++;if(s.warn)w++});
     $('kTot').textContent=clientes.length;$('kOk').textContent=ok;$('kWarn').textContent=w;
+    var pn=0;clientes.forEach(function(c){pn+=c.preguntas||0});$('pregN').hidden=!pn;$('pregN').textContent=pn;
     clientes.forEach(function(c){
       if(q&&(c.nombre+' '+c.correo+' '+c.contacto+' '+c.licencia).toLowerCase().indexOf(q)<0)return;n++;
       var s=estado(c),b=el('button','cl');b.type='button';
       var l1=el('span','l1');l1.appendChild(el('b',null,c.nombre));b.appendChild(l1);
       b.appendChild(el('span','sub',c.correo+(c.contacto?' · '+c.contacto:'')));
       b.appendChild(el('span','sub',(c.telefonos&&c.telefonos.length?'Teléfonos: '+c.telefonos.join(', '):'Ningún teléfono conectado todavía')));
-      var tg=el('span','tags');tagsInto(tg,s.tags);b.appendChild(tg);
+      var tg=el('span','tags');tagsInto(tg,s.tags.concat(c.preguntas?[[c.preguntas===1?'1 pregunta sin responder':c.preguntas+' preguntas sin responder','warn']]:[]));b.appendChild(tg);
       b.onclick=function(){openDet(c.id)};box.appendChild(b);
     });
     if(!n)box.appendChild(el('p','empty',clientes.length?'Ningún cliente coincide con la búsqueda.':'Todavía no tienes clientes. Toca «+ Nuevo cliente».'));
@@ -467,9 +494,9 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     $('eNombre').value=cur.nombre;$('eContacto').value=cur.contacto||'';$('eVence').value=cur.pro_vence||'';$('eLic').value=cur.licencia||'';$('eNotas').value=cur.notas||'';
     ['eMsg','ctaMsg','mpMsg','ajMsg','ajPMsg'].forEach(function(i){say(i,'')});aj.for=null;aj.rows=[];$('eBoth').checked=true;eBothUI();$('ajPName').value=cur.nombre;$('mpTok').value='';setTab('aj')}
   $('backBtn').onclick=function(){cur=null;view('list');renderList()};
-  function setTab(t){tab=t;Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-tab')===t?'true':'false')});
+  function setTab(t){tab=t;Array.prototype.forEach.call(document.querySelectorAll('#detView .tabs button'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-tab')===t?'true':'false')});
     ['aj','mp','cta'].forEach(function(x){$('tab-'+x).hidden=x!==t});if(t==='aj')ajLoad();if(t==='mp')mpLoad()}
-  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){setTab(b.getAttribute('data-tab'))}});
+  Array.prototype.forEach.call(document.querySelectorAll('#detView .tabs button'),function(b){b.onclick=function(){setTab(b.getAttribute('data-tab'))}});
 
   // Teléfonos del cliente cuyo boleto dice otro nombre
   function telsOtroNombre(nm){return (aj.for===(cur&&cur.id)?aj.rows:[]).filter(function(r){return r.actual&&String((r.estado==='pendiente'&&r.nuevo&&r.nuevo.name)||r.actual.name||'').trim()!==nm})}
@@ -671,6 +698,46 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
   };
 
   /* ---------- ejemplo (sin conexión) ---------- */
+  /* ---------- preguntas de ayuda ---------- */
+  var pqTodas=false,pqIa=false;
+  function pqLoad(){
+    view('preg');say('pqMsg','Cargando preguntas…');
+    $('pqNuevas').setAttribute('aria-pressed',pqTodas?'false':'true');$('pqTodas').setAttribute('aria-pressed',pqTodas?'true':'false');
+    return call('preguntas',{todas:pqTodas}).then(function(j){say('pqMsg','');pqIa=!!j.ia;
+      $('pqIaNote').hidden=pqIa;$('pqIaNote').textContent='Sugerencias con IA: desactivadas. Para activarlas, guarda tu clave de la IA como secreto ANTHROPIC_API_KEY en Supabase (Edge Functions › Secrets).';
+      pqRender(j.preguntas||[])}).catch(function(e){if(e&&(e.code===401||e.error==='sesion')){showLogin(err(e));return}say('pqMsg',err(e),'bad')});
+  }
+  function pqRender(l){
+    var box=$('pqList');box.innerHTML='';
+    if(!l.length){box.appendChild(el('p','empty',pqTodas?'Todavía no te han hecho preguntas.':'No hay preguntas sin responder.'));return}
+    l.forEach(function(p){
+      var d=el('div','pq'+(p.estado==='nueva'?' nueva':''));
+      var h=el('div','tags');tagsInto(h,[[p.cliente||'Cliente',''],[(p.device||'principal'),'mute'],[fmt(p.creado),'mute']].concat(p.estado==='nueva'?[['Sin responder','warn']]:[]));d.appendChild(h);
+      d.appendChild(el('div','qt',p.pregunta));
+      if(p.estado==='respondida'){
+        d.appendChild(el('div','an',p.respuesta));
+        d.appendChild(el('p','note','Respondida '+fmt(p.respondido_at)+(p.respondio==='ia'?' · sugerida por IA y revisada por ti':'')));
+      }else{
+        var t=el('textarea');t.rows=5;t.maxLength=3000;t.placeholder='Escribe la respuesta para el cliente';t.setAttribute('aria-label','Respuesta');d.appendChild(t);
+        var lk=el('div','links'),ia=el('button','btn ghost','Sugerir respuesta con IA'),ok=el('button','btn','Enviar respuesta'),m=el('p','msg');
+        ia.type=ok.type='button';ia.hidden=!pqIa;var deIa=false;
+        ia.onclick=function(){ia.disabled=true;m.textContent='La IA está escribiendo una sugerencia…';m.className='msg';
+          call('ia_sugerir',{pid:p.id}).then(function(j){ia.disabled=false;t.value=j.sugerencia||'';deIa=true;m.textContent='Revisa y corrige la sugerencia antes de enviarla.';m.className='msg ok';t.focus()},
+            function(e){ia.disabled=false;m.textContent=err(e);m.className='msg bad'})};
+        ok.onclick=function(){var r=t.value.trim();if(r.length<2){m.textContent='Escribe la respuesta.';m.className='msg bad';return}
+          ok.disabled=true;m.textContent='Enviando…';m.className='msg';
+          call('responder',{pid:p.id,respuesta:r,ia:deIa}).then(function(){m.textContent='Respuesta enviada.';m.className='msg ok';
+            clientes.forEach(function(c){if(c.id===p.user_id&&c.preguntas)c.preguntas--});setTimeout(pqLoad,700)},
+            function(e){ok.disabled=false;m.textContent=err(e);m.className='msg bad'})};
+        lk.appendChild(ok);lk.appendChild(ia);d.appendChild(lk);d.appendChild(m);
+      }
+      box.appendChild(d);
+    });
+  }
+  $('pregBtn').onclick=function(){pqTodas=false;pqLoad()};
+  $('pqNuevas').onclick=function(){pqTodas=false;pqLoad()};$('pqTodas').onclick=function(){pqTodas=true;pqLoad()};
+  $('pregBack').onclick=function(){cur=null;loadList()};
+
   var DM=null;
   function demoInit(){
     var now=Date.now(),iso=function(ms){return new Date(ms).toISOString()},day=function(n){return new Date(now+n*D).toISOString().slice(0,10)};
@@ -683,7 +750,11 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
       {id:'d4',nombre:'AUTOLAVADO LA LOMA',correo:'laloma@ejemplo.com',contacto:'',licencia:'',pro_vence:day(95),notas:'',creado:iso(now-1*D),ultimo_ingreso:null,pausado:false,respaldo:null,vivo:null,telefonos:[]}],
       aj:{d1:[{device:'pluma',actual:JSON.parse(JSON.stringify(act)),actual_at:iso(now-500000),ver:0,estado:'sin cambios'},{device:'principal',actual:act,actual_at:iso(now-600000),ver:3,estado:'aplicado',visto_at:iso(now-3*D),updated_at:iso(now-3*D)}],
           d2:[{device:'principal',actual:Object.assign({},act,{name:'PLAZA NORTE',bathOn:false}),actual_at:iso(now-7200000),ver:0,estado:'sin cambios'}]},
-      mp:{d1:{nickname:'CENTRO_MX',desde:iso(now-40*D)}}};
+      mp:{d1:{nickname:'CENTRO_MX',desde:iso(now-40*D)}},
+      pq:[{id:3,user_id:'d2',device:'principal',pregunta:'¿Cómo cambio el precio por hora de las motos?',respuesta:'',respondio:'',estado:'nueva',creado:iso(now-40*60000)},
+          {id:2,user_id:'d1',device:'pluma',pregunta:'La impresora dejó de imprimir los boletos, ¿qué reviso?',respuesta:'',respondio:'',estado:'nueva',creado:iso(now-3*3600000)},
+          {id:1,user_id:'d1',device:'principal',pregunta:'¿Puedo tener dos teléfonos con la misma cuenta?',respuesta:'Sí. En cada teléfono ve a Ajustes › Respaldos y conéctalo con la misma cuenta; ponle a cada uno un nombre distinto, por ejemplo «caja» y «pluma».',respondio:'vendedor',estado:'respondida',creado:iso(now-5*D),respondido_at:iso(now-5*D+3600000)}]};
+    DM.clientes.forEach(function(c){c.preguntas=DM.pq.filter(function(p){return p.user_id===c.id&&p.estado==='nueva'}).length});
   }
   function dly(v){return new Promise(function(ok){setTimeout(function(){ok(v)},150)})}
   function demoCall(a,o){
@@ -691,6 +762,14 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     var dclave=function(){var A='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';var b=new Uint8Array(12);crypto.getRandomValues(b);for(var i=0;i<12;i++)s+=A[b[i]%55];return s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8)};
     if(a==='yo')return dly({ok:true,email:'vendedor@ejemplo.com',clientes:DM.clientes.length});
     if(a==='lista')return dly({clientes:JSON.parse(JSON.stringify(DM.clientes))});
+    if(a==='preguntas'){var nm={};DM.clientes.forEach(function(x){nm[x.id]=x.nombre});
+      return dly({ia:true,preguntas:DM.pq.filter(function(p){return o.todas||p.estado==='nueva'}).map(function(p){return Object.assign({cliente:nm[p.user_id]},p)})})}
+    if(a==='ia_sugerir'||a==='responder'){var q=null;DM.pq.forEach(function(p){if(p.id===o.pid)q=p});if(!q)return Promise.reject({code:404,error:'no_es_tuyo'});
+      if(a==='ia_sugerir')return new Promise(function(ok){setTimeout(function(){ok({ok:true,sugerencia:/impresora/i.test(q.pregunta)?
+        'Revisa esto, en orden:\n1. Que la impresora esté encendida, con papel y cerca del teléfono.\n2. Que el Bluetooth del teléfono esté activado.\n3. En PD Park: Ajustes › Impresora › «Seleccionar impresora» y vuelve a elegirla.\n4. Toca «Imprimir prueba».\nSi sigue sin imprimir, avísame y lo revisamos.':
+        'Ve a Ajustes › Tarifas, toca el tipo Moto y cambia el precio por hora. Los cambios se guardan solos y se usan en los siguientes cobros.'})},900)});
+      q.respuesta=o.respuesta;q.respondio=o.ia?'ia':'vendedor';q.estado='respondida';q.respondido_at=new Date().toISOString();
+      DM.clientes.forEach(function(x){if(x.id===q.user_id&&x.preguntas)x.preguntas--});return dly({ok:true})}
     if(a==='crear'){if(DM.clientes.some(function(x){return x.correo===o.correo.toLowerCase()}))return Promise.reject({code:409,error:'existe'});
       var n={id:'d'+Date.now(),nombre:o.nombre,correo:o.correo.toLowerCase(),contacto:o.contacto,licencia:o.licencia,pro_vence:o.pro_vence||null,notas:o.notas,creado:new Date().toISOString(),ultimo_ingreso:null,pausado:false,respaldo:null,vivo:null,telefonos:[]};
       DM.clientes.unshift(n);return dly({ok:true,id:n.id,correo:n.correo,clave:dclave()})}
