@@ -1,9 +1,9 @@
 {
- "code": 197,
- "version": "1.197",
+ "code": 198,
+ "version": "1.198",
  "fecha": "2026-12-20",
- "nota": "Prueba de actualización",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=197",
+ "nota": "Cambio icono de moto",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=198",
  "bytes": 3374301,
- "sha256": "c21dc36c9c2e2fbd494ae77c7cea01735b77fc8d552dfe2ceda11d35057a1509"
+ "sha256": "b1842309f19b4b98910934d5866ea865f04437a946b9f2c35cb18a0f991e42f3"
 }
