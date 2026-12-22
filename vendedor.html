@@ -222,6 +222,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="tabs" style="margin-top:14px" role="group" aria-label="Secciones del cliente">
       <button type="button" data-tab="aj" aria-pressed="true">Ajustes</button>
       <button type="button" data-tab="mp" aria-pressed="false">Mercado Pago</button>
+      <button type="button" data-tab="act" aria-pressed="false">Actualización</button>
       <button type="button" data-tab="cta" aria-pressed="false">Cuenta</button>
     </div>
 
@@ -281,6 +282,20 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
       </div>
       <p class="note">El token se revisa con Mercado Pago y se guarda en la nube, nunca en el teléfono ni en esta página. Después de guardarlo ya nadie puede verlo, ni tú. Aquí tampoco se ven los pagos.</p>
       <p class="note"><b>Falta un paso en el teléfono del cliente:</b> Ajustes › Cobro con Mercado Pago › marcar «Aceptar pagos con Mercado Pago en la salida».</p>
+    </div>
+
+    <!-- Actualización solo para este cliente -->
+    <div class="card" id="tab-act" style="margin-top:14px" hidden>
+      <h2>Actualización solo para este cliente</h2>
+      <p class="msg" id="actState" role="status"></p>
+      <div class="f" id="actForm">
+        <label for="actSel">Versión</label>
+        <select id="actSel"></select>
+        <p class="note" id="actNota"></p>
+        <div class="links"><button class="btn" type="button" id="actSend">Enviar actualización</button><button class="btn ghost" type="button" id="actDel" hidden>Quitar el envío</button></div>
+        <p class="msg" id="actMsg" role="status"></p>
+      </div>
+      <p class="note">El teléfono del cliente muestra «Nueva versión disponible» con el botón para descargarla; los demás clientes no la ven. Necesita la nube conectada y la versión 1.213 o más nueva instalada. Si no ves versiones: GitHub › Actions › «Publicar actualización» › Para quién: «Solo clientes elegidos».</p>
     </div>
 
     <!-- Cuenta -->
@@ -373,7 +388,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     ia_clave:'La clave de la IA no es válida. Revisa el secreto ANTHROPIC_API_KEY.',ia_ocupada:'La IA está ocupada. Intenta en un minuto.',
     tg_no_config:'Falta el bot: guarda el secreto TELEGRAM_BOT_TOKEN en Supabase (Edge Functions › Secrets).',
     tg_error:'Telegram no respondió. Revisa el token del bot o intenta en un momento.',tg_sin_vincular:'Primero conecta tu Telegram.',
-    ia_rechazo:'La IA no quiso responder esa pregunta. Contéstala tú.',ia_vacia:'La IA no dio respuesta. Intenta de nuevo o contéstala tú.',ia_error:'La IA no respondió. Intenta de nuevo o contéstala tú.',interno:'Hubo un error en la nube. Intenta de nuevo.'};
+    ia_rechazo:'La IA no quiso responder esa pregunta. Contéstala tú.',ia_vacia:'La IA no dio respuesta. Intenta de nuevo o contéstala tú.',ia_error:'La IA no respondió. Intenta de nuevo o contéstala tú.',tabla_act:'Falta la tabla de actualizaciones: ejecuta supabase/actualizaciones.sql en el SQL Editor.',version:'Esa versión ya no está publicada. Recarga y elige otra.',interno:'Hubo un error en la nube. Intenta de nuevo.'};
   function err(e){
     if(e&&e.error&&ERR[e.error])return ERR[e.error];
     if(e&&e.code===404)return 'Falta instalar la función pd-vendedor en la nube (Edge Functions).';
@@ -507,7 +522,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     ['eMsg','ctaMsg','mpMsg','ajMsg','ajPMsg'].forEach(function(i){say(i,'')});aj.for=null;aj.rows=[];$('eBoth').checked=true;eBothUI();$('ajPName').value=cur.nombre;$('mpTok').value='';setTab('aj')}
   $('backBtn').onclick=function(){cur=null;view('list');renderList()};
   function setTab(t){tab=t;Array.prototype.forEach.call(document.querySelectorAll('#detView .tabs button'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-tab')===t?'true':'false')});
-    ['aj','mp','cta'].forEach(function(x){$('tab-'+x).hidden=x!==t});if(t==='aj')ajLoad();if(t==='mp')mpLoad()}
+    ['aj','mp','act','cta'].forEach(function(x){$('tab-'+x).hidden=x!==t});if(t==='aj')ajLoad();if(t==='mp')mpLoad();if(t==='act')actLoad()}
   Array.prototype.forEach.call(document.querySelectorAll('#detView .tabs button'),function(b){b.onclick=function(){setTab(b.getAttribute('data-tab'))}});
 
   // Teléfonos del cliente cuyo boleto dice otro nombre
@@ -578,6 +593,33 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
   $('mpDel').onclick=function(){
     if(!confirm('¿Desconectar Mercado Pago de «'+cur.nombre+'»? Su teléfono ya no podrá cobrar con Mercado Pago hasta conectar otra vez.'))return;
     call('mp_borrar',{id:cur.id}).then(function(){say('mpMsg','Cuenta desconectada.','ok');mpLoad()}).catch(function(e){say('mpMsg',err(e),'bad')});
+  };
+
+  /* ---------- actualización solo para este cliente ---------- */
+  var actVs=[];
+  function actLoad(keep){
+    $('actState').className='msg';$('actState').textContent='Revisando…';if(!keep)say('actMsg','');
+    call('act_estado',{id:cur.id}).then(function(j){
+      actVs=j.versiones||[];var e=j.enviada,sel=$('actSel');sel.innerHTML='';
+      actVs.forEach(function(v){var o=document.createElement('option');o.value=v.code;o.textContent=v.version+(v.fecha?' · '+v.fecha:'');sel.appendChild(o)});
+      $('actForm').hidden=!actVs.length&&!e;$('actSend').disabled=!actVs.length;$('actDel').hidden=!e;
+      $('actState').className='ajstate'+(e?'':' wait');
+      $('actState').textContent=e?'Enviada: versión 1.'+e.code+' ('+fmt(e.enviado)+'). El teléfono la ofrece hasta que la instale.':(actVs.length?'Este cliente no tiene ninguna actualización enviada.':'No hay versiones publicadas para clientes elegidos.');
+      actNotaUI();
+    }).catch(function(e){$('actState').className='msg bad';$('actState').textContent=err(e)});
+  }
+  function actNotaUI(){var c=+$('actSel').value,v=null;actVs.forEach(function(x){if(x.code===c)v=x});$('actNota').textContent=v?(v.nota?'Qué cambió: '+v.nota:''):''}
+  $('actSel').onchange=actNotaUI;
+  $('actSend').onclick=function(){
+    var c=+$('actSel').value;if(!c)return;
+    if(!confirm('¿Enviar la versión 1.'+c+' solo a «'+cur.nombre+'»?'))return;
+    var btn=$('actSend');btn.disabled=true;say('actMsg','Enviando…');
+    call('act_enviar',{id:cur.id,code:c}).then(function(j){btn.disabled=false;say('actMsg','Listo: el teléfono de «'+cur.nombre+'» verá la versión '+j.version+' en unas horas, o al volver a abrir la app.','ok');actLoad(true)})
+      .catch(function(e){btn.disabled=false;say('actMsg',err(e),'bad')});
+  };
+  $('actDel').onclick=function(){
+    if(!confirm('¿Quitar la actualización enviada a «'+cur.nombre+'»?'))return;
+    call('act_quitar',{id:cur.id}).then(function(){say('actMsg','Envío quitado.','ok');actLoad(true)}).catch(function(e){say('actMsg',err(e),'bad')});
   };
 
   /* ---------- ajustes a distancia (mismo editor que la página de consulta) ---------- */
@@ -788,7 +830,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
       {id:'d4',nombre:'AUTOLAVADO LA LOMA',correo:'laloma@ejemplo.com',contacto:'',licencia:'',pro_vence:day(95),notas:'',creado:iso(now-1*D),ultimo_ingreso:null,pausado:false,respaldo:null,vivo:null,telefonos:[]}],
       aj:{d1:[{device:'pluma',actual:JSON.parse(JSON.stringify(act)),actual_at:iso(now-500000),ver:0,estado:'sin cambios'},{device:'principal',actual:act,actual_at:iso(now-600000),ver:3,estado:'aplicado',visto_at:iso(now-3*D),updated_at:iso(now-3*D)}],
           d2:[{device:'principal',actual:Object.assign({},act,{name:'PLAZA NORTE',bathOn:false}),actual_at:iso(now-7200000),ver:0,estado:'sin cambios'}]},
-      mp:{d1:{nickname:'CENTRO_MX',desde:iso(now-40*D)}},
+      act:{},mp:{d1:{nickname:'CENTRO_MX',desde:iso(now-40*D)}},
       pq:[{id:3,user_id:'d2',device:'principal',pregunta:'¿Cómo cambio el precio por hora de las motos?',respuesta:'',respondio:'',estado:'nueva',creado:iso(now-40*60000)},
           {id:2,user_id:'d1',device:'pluma',pregunta:'La impresora dejó de imprimir los boletos, ¿qué reviso?',respuesta:'',respondio:'',estado:'nueva',creado:iso(now-3*3600000)},
           {id:1,user_id:'d1',device:'principal',pregunta:'¿Puedo tener dos teléfonos con la misma cuenta?',respuesta:'Sí. En cada teléfono ve a Ajustes › Respaldos y conéctalo con la misma cuenta; ponle a cada uno un nombre distinto, por ejemplo «caja» y «pluma».',respondio:'vendedor',estado:'respondida',creado:iso(now-5*D),respondido_at:iso(now-5*D+3600000)}]};
@@ -824,6 +866,9 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     if(a==='ajustes')return dly({telefonos:JSON.parse(JSON.stringify(DM.aj[c.id]||[]))});
     if(a==='ajustes_enviar'||a==='ajustes_cancelar'){var r=null;(DM.aj[c.id]||[]).forEach(function(x){if(x.device===o.device)r=x});if(!r)return Promise.reject({code:404,error:'sin_ajustes'});
       if(a==='ajustes_enviar'){r.nuevo=o.nuevo;r.ver++;r.estado='pendiente';r.updated_at=new Date().toISOString()}else if(r.estado==='pendiente')r.estado='sin cambios';return dly({ok:true})}
+    if(a==='act_estado')return dly({versiones:[{code:213,version:'1.213',fecha:'2026-12-22',nota:'Prueba de la nueva pantalla de cobro',apk:''},{code:212,version:'1.212',fecha:'2026-12-22',nota:'Borde del botón de la cámara',apk:''}],enviada:DM.act[c.id]||null});
+    if(a==='act_enviar'){DM.act[c.id]={code:o.code,nota:'',enviado:new Date().toISOString()};return dly({ok:true,version:'1.'+o.code})}
+    if(a==='act_quitar'){delete DM.act[c.id];return dly({ok:true})}
     if(a==='mp_estado'){var m=DM.mp[c.id];return dly({conectada:!!m,nickname:m?m.nickname:'',desde:m?m.desde:null})}
     if(a==='mp_guardar'){if(!/^(APP_USR|TEST)-[A-Za-z0-9_-]{20,}$/.test(o.token))return Promise.reject({code:400,error:'formato'});DM.mp[c.id]={nickname:'CUENTA_EJEMPLO',desde:new Date().toISOString()};return dly({ok:true,nickname:'CUENTA_EJEMPLO',prueba:o.token.indexOf('TEST-')===0})}
     if(a==='mp_borrar'){delete DM.mp[c.id];return dly({ok:true})}
