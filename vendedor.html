@@ -513,7 +513,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
     var c=cur;$('dNombre').textContent=c.nombre;$('dSub').textContent=c.correo+(c.contacto?' · '+c.contacto:'');tagsInto($('dTags'),estado(c).tags);
     var dl=$('dInfo');dl.innerHTML='';
     [['Cliente desde',fday(String(c.creado||'').slice(0,10))],['Último ingreso',c.ultimo_ingreso?fmt(c.ultimo_ingreso)+' ('+ago(c.ultimo_ingreso)+')':'Nunca ha entrado'],
-     ['Último respaldo',c.respaldo?fmt(c.respaldo)+' ('+ago(c.respaldo)+')':'Todavía no'],['Último envío en vivo',c.vivo?fmt(c.vivo)+' ('+ago(c.vivo)+')':'Apagado o sin enviar'],
+     ['Último respaldo',c.respaldo?fmt(c.respaldo)+' ('+ago(c.respaldo)+')':'Todavía no'],['Último envío de datos',c.vivo?fmt(c.vivo)+' ('+ago(c.vivo)+')':'Apagado o sin enviar'],
      ['Teléfonos',(c.telefonos||[]).join(', ')||'Ninguno'],['Estado',c.pausado?'Pausada':'Activa']].forEach(function(x){dl.appendChild(el('dt',null,x[0]));dl.appendChild(el('dd',null,x[1]))});
     $('pauseBtn').textContent=c.pausado?'Reactivar cuenta':'Pausar cuenta';$('pauseBtn').className='btn '+(c.pausado?'':'danger');
   }
