@@ -1,9 +1,9 @@
 {
- "code": 214,
- "version": "1.214",
- "fecha": "2026-12-22",
- "nota": "Mejoras y correcciones.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=214",
- "bytes": 3382493,
- "sha256": "9b1b13da784d46ae61eb196c5bca1d2445c903bf4e05c36fc5d0529eb348c20b"
+ "code": 223,
+ "version": "1.223",
+ "fecha": "2026-12-24",
+ "nota": "Mejoras en impresión, respaldos, boleto todo el día y cobro con Mercado Pago.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=223",
+ "bytes": 3386589,
+ "sha256": "c935b153fc206c38fd6a812d6215a5d96bb5aa39b299896e91f579d1eb7c301b"
 }
