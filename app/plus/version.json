@@ -1,9 +1,9 @@
 {
- "code": 7,
- "version": "plus-7",
+ "code": 8,
+ "version": "plus-8",
  "fecha": "2026-12-24",
- "nota": "Corte total final solo en el teléfono principal (incluye el dinero de todas las casetas), tarifas copiadas del principal, folios que no se repiten y aviso de nueva versión.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/plus/pd-park-plus.apk?v=7",
- "bytes": 3991631,
- "sha256": "4c8003191e2f07984a82aea7ef78f612c6da966f827c44a90ba9241f44c29ad1"
+ "nota": "Asistente de diagnóstico en Varios teléfonos, respaldos más seguros con varios teléfonos, numeración de boletos continua y correcciones en la sincronización.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/plus/pd-park-plus.apk?v=8",
+ "bytes": 3999823,
+ "sha256": "524da504731fd4b95c2560247c57e03bbb18fef2a8b65edd7f4b06557a0fefd5"
 }
