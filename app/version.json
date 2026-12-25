@@ -1,9 +1,9 @@
 {
- "code": 223,
- "version": "1.223",
- "fecha": "2026-12-24",
- "nota": "Mejoras en impresión, respaldos, boleto todo el día y cobro con Mercado Pago.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=223",
- "bytes": 3386589,
- "sha256": "c935b153fc206c38fd6a812d6215a5d96bb5aa39b299896e91f579d1eb7c301b"
+ "code": 228,
+ "version": "1.228",
+ "fecha": "2026-12-25",
+ "nota": "Nuevo asistente en Ajustes que revisa la app y explica qué hacer, aviso flotante con los datos clave de cada pantalla y cobros más protegidos si la app se cierra de golpe.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=228",
+ "bytes": 3394781,
+ "sha256": "d207b7a522dd3b2735bd4ef0ffaf395836f5bbd0291dba426dba217bddcb415b"
 }
