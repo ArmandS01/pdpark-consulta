@@ -64,6 +64,26 @@ h2{font-size:clamp(30px,3.6vw,44px);max-width:20em}
 .f h3{font-size:20px;margin:12px 0 6px}
 .f p{margin:0;color:var(--mute);font-size:16px}
 .band{background:var(--soft)}
+#eventos details{margin-top:22px;border:1px solid var(--line);border-radius:16px;background:#fff;max-width:980px}
+#eventos summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;font-weight:700;font-size:18px;color:var(--g)}
+#eventos summary::-webkit-details-marker{display:none}
+#eventos summary::after{content:"+";font-size:28px;line-height:1;color:var(--g2)}
+#eventos details[open] summary::after{content:"−"}
+#eventos .ev{padding:0 22px 22px}
+#eventos .ev h3{font-size:19px;margin:18px 0 10px;color:var(--deep)}
+#eventos .pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0;padding:0;list-style:none;counter-reset:p}
+#eventos .pasos li{background:var(--soft);border-radius:12px;padding:12px 14px;counter-increment:p;font-size:15px;color:var(--mute)}
+#eventos .pasos li b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+#eventos .pasos li b::before{content:counter(p) ". ";color:var(--g2)}
+#eventos .ventajas{margin:0;padding-left:20px;columns:2 280px;column-gap:28px;font-size:15.5px}
+#eventos .ventajas li{margin-bottom:6px;break-inside:avoid}
+#eventos .vers{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+#eventos .ver{border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px}
+#eventos .ver b{display:block;font-size:17px;color:var(--ink)}
+#eventos .ver small{display:block;color:var(--g2);font-weight:700;font-size:12px;letter-spacing:.6px;text-transform:uppercase;margin-bottom:2px}
+#eventos .ver p{margin:6px 0 0;color:var(--mute)}
+#eventos .descarga{margin-top:18px}
+
 .show{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
 .show+.show{margin-top:72px}
 .show.rev .shots,.show.rev .posPic{order:-1}
@@ -235,6 +255,41 @@ footer a{color:#cfe9dc}
         <li>Funciona con una impresora Bluetooth de 58 mm o con la impresora de la terminal POS.</li>
       </ul>
     </div>
+  </div>
+</section>
+
+<section id="eventos" class="pad">
+  <div class="wrap">
+    <h2>Estacionamiento para eventos al aire libre</h2>
+    <p class="sub">Ferias, bailes, palenques, conciertos o partidos: cada vehículo entra con foto y boleto con QR, sin filas y sin internet.</p>
+    <details>
+      <summary>Ver cómo funciona y las versiones</summary>
+      <div class="ev">
+        <h3>Ingreso con foto</h3>
+        <ol class="pasos">
+          <li><b>Llega el vehículo</b>El cajero toca «Ingresar con foto» y toma la foto.</li>
+          <li><b>Boleto al momento</b>Se imprime con QR; la foto queda en el teléfono.</li>
+          <li><b>Salida rápida</b>Se escanea el QR, la app cobra y muestra la foto.</li>
+          <li><b>Corte de caja</b>Al terminar, el resumen del evento en PDF.</li>
+        </ol>
+        <h3>Pensado para eventos</h3>
+        <ul class="ventajas">
+          <li><b>Tarifa del evento</b> por entrada o por hora, solo en sus fechas.</li>
+          <li><b>Cupo:</b> avisa cuando se llenan los lugares.</li>
+          <li><b>Pase con QR</b> para invitados, por WhatsApp.</li>
+          <li><b>Foto de cada vehículo</b> ante cualquier reclamo.</li>
+          <li><b>Sin internet:</b> en el campo, la plaza o el lienzo.</li>
+          <li><b>Impresora portátil</b> Bluetooth (opcional).</li>
+        </ul>
+        <h3>Elige tu versión</h3>
+        <div class="vers">
+          <div class="ver"><small>Un teléfono</small><b>PD Park</b><p>Una entrada y salida. Ingreso con foto o placa, eventos, pensiones y cortes.</p></div>
+          <div class="ver"><small>Varias casetas</small><b>PD Park Plus</b><p>Varios teléfonos sincronizados: entra por una caseta y sale por otra. Se puede conectar con cámara de entrada.</p></div>
+          <div class="ver"><small>Terrenos grandes · Próximamente</small><b>PD Park Plus Malla</b><p>Para casetas muy separadas: cada teléfono sirve de puente para el que está más lejos.</p></div>
+        </div>
+        <p class="descarga"><a class="btn main" href="doc/PD-Park-eventos.pdf" download>Descargar el volante (PDF)</a></p>
+      </div>
+    </details>
   </div>
 </section>
 
