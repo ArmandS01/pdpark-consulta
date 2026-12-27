@@ -257,6 +257,8 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
             <div class="ajrow"><div><label for="evFrom">Desde</label><input id="evFrom" type="date"></div><div><label for="evTo">Hasta</label><input id="evTo" type="date"></div></div>
             <label for="evCap">Cupo de entradas (opcional)</label>
             <input id="evCap" type="number" min="1" step="1" inputmode="numeric">
+            <label class="ajchk"><input type="checkbox" id="evShow" checked>Mostrar en la pantalla de Entrada</label>
+            <p class="note" style="margin:2px 0 0">Si lo quitas, el evento no aparece en el botón Eventos del cajero, pero su QR y sus pases funcionan al escanearlos. Útil para cortesías.</p>
             <label for="evNote">Instrucciones (opcional)</label>
             <input id="evNote" type="text" maxlength="200" placeholder="Ej.: Entrada por la puerta 2">
             <p class="msg" id="evMsg" role="status"></p>
@@ -670,7 +672,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     });
   }
   // ===== Eventos: se crean aquí y viajan al teléfono con los demás ajustes; el QR del evento y los pases se hacen aquí =====
-  var EVF=['name','mode','price','from','to','pay','cap','note','k','pl'];
+  var EVF=['name','mode','price','from','to','pay','cap','note','k','pl','oc'];
   function evRnd(n,abc){var a=new Uint8Array(n),o='';crypto.getRandomValues(a);for(var i=0;i<n;i++)o+=abc.charAt(a[i]%abc.length);return o}
   function evSame(a,b){return EVF.every(function(k){return JSON.stringify(a[k]===undefined?null:a[k])===JSON.stringify(b[k]===undefined?null:b[k])})}
   function evPick(e){var o={id:e.id};EVF.forEach(function(k){if(e[k]!==undefined&&e[k]!=='')o[k]=e[k]});return o}
@@ -692,7 +694,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
   function evDraw(){var box=$('ajEvs');if(!box)return;box.innerHTML='';
     if(!(aj.evs||[]).length){box.appendChild(el('p','note','No hay eventos.'));return}
     aj.evs.forEach(function(e){var c=el('div','evc'),st=evSt(e);c.appendChild(el('b',null,e.name));
-      c.appendChild(el('small',null,evRate(e)));c.appendChild(el('small',null,evDates(e)+(e.cap>0?' · cupo '+e.cap:'')));
+      c.appendChild(el('small',null,evRate(e)));c.appendChild(el('small',null,evDates(e)+(e.cap>0?' · cupo '+e.cap:'')));if(e.oc)c.appendChild(el('small',null,'No aparece en la pantalla de Entrada (solo con QR o pase)'));
       if(e.used||e.cap>0)c.appendChild(el('small',null,'Entradas registradas: '+(e.used||0)+(e.cap>0?' de '+e.cap:'')));
       if((e.pl||[]).length)c.appendChild(el('small',null,'Pases: '+e.pl.length+' generados · '+(e.pu||[]).length+' usados'));
       c.appendChild(el('span','evst'+(st.k==='ok'?'':' '+st.k),st.t));
@@ -704,7 +706,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
   function evPayUI(){var h=$('evMode').value==='hora';$('evPay').disabled=h;if(h)$('evPay').value='salida';$('evPriceL').textContent=h?'Precio por hora ($)':'Precio por evento ($)'}
   function evForm(e){evEd=e?e.id:null;var hoy=new Date(),z=function(n){return ('0'+n).slice(-2)},hs=hoy.getFullYear()+'-'+z(hoy.getMonth()+1)+'-'+z(hoy.getDate());
     $('evFormT').textContent=e?'Cambiar evento':'Nuevo evento';$('evName').value=e?e.name:'';$('evMode').value=e&&e.mode==='hora'?'hora':'fijo';$('evPay').value=e&&e.pay==='entrada'?'entrada':'salida';
-    $('evPrice').value=e?e.price:'';$('evFrom').value=e?(e.from||''):hs;$('evTo').value=e?(e.to||''):hs;$('evCap').value=e&&e.cap>0?e.cap:'';$('evNote').value=e?(e.note||''):'';
+    $('evPrice').value=e?e.price:'';$('evFrom').value=e?(e.from||''):hs;$('evTo').value=e?(e.to||''):hs;$('evCap').value=e&&e.cap>0?e.cap:'';$('evNote').value=e?(e.note||''):'';$('evShow').checked=!(e&&e.oc);
     evPayUI();evMsg('');$('evFormBox').hidden=false;$('evNew').hidden=true;$('evName').focus()}
   function evFormClose(){if(!$('evFormBox'))return;$('evFormBox').hidden=true;$('evNew').hidden=false;evEd=null}
   function evDel(e){if(!confirm('¿Quitar el evento «'+e.name+'»? Su QR y sus pases dejarán de funcionar cuando el cajero acepte el cambio.'))return;aj.evs=aj.evs.filter(function(x){return x.id!==e.id});evDraw();ajSay('Evento quitado. Toca «Enviar al teléfono» para que se aplique.')}
@@ -718,7 +720,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     var e=evEd?evGet(evEd):null,nuevo=!e;if(!e){e={id:evRnd(6,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'),k:evRnd(32,'0123456789abcdef'),qr:'m'};aj.evs.push(e)}
     e.name=nm;e.mode=$('evMode').value==='hora'?'hora':'fijo';e.price=pr;e.from=f||'';e.to=t||'';
     if(e.mode==='fijo'&&$('evPay').value==='entrada')e.pay='entrada';else delete e.pay;if(cpn>0)e.cap=cpn;else delete e.cap;
-    var nt=$('evNote').value.trim();if(nt)e.note=nt;else delete e.note;
+    var nt=$('evNote').value.trim();if(nt)e.note=nt;else delete e.note;if($('evShow').checked)delete e.oc;else e.oc=true;
     evFormClose();evDraw();ajSay((nuevo?'Evento creado.':'Evento cambiado.')+' Toca «Enviar al teléfono» para que llegue al estacionamiento.');
   }
   // ---- QR y pases ----
