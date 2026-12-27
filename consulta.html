@@ -92,6 +92,16 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
 .pwWrap{position:relative;display:block}.pwWrap>input{padding-right:54px}
 .pwEye{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:46px;height:42px;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted,#5d6a63);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none}
 .pwEye svg{width:22px;height:22px;pointer-events:none}.pwEye[aria-pressed=true]{color:var(--ink)}
+.evc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}.evc b{font-size:16px}.evc small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.evst{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;margin-top:6px;background:var(--brand-soft)}.evst.wait{background:#fff3cc;color:#5c4400}.evst.new{background:#ffe1e1;color:#7a1d1d}
+.evbt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.evbt .btn{flex:1 1 auto;min-height:40px;font-size:14px;padding:6px 10px;width:auto}
+#evFormBox{border:2px solid var(--brand);border-radius:12px;padding:10px 12px;margin-top:10px}
+#evDlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:16px}#evDlg[hidden]{display:none}
+#evDlg .in{background:#fff;color:#111;border-radius:16px;max-width:560px;width:100%;padding:16px}
+.pcard{border:2px dashed #999;border-radius:12px;padding:12px;text-align:center;background:#fff;color:#111;margin:8px auto;max-width:300px}.pcard img{width:100%;max-width:260px;display:block;margin:6px auto}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.pgrid .pcard{margin:0}.pgrid .pcard img{max-width:150px}
+#prtArea{display:none}
+@media print{body.prt>*{display:none!important}body.prt #prtArea{display:block!important}#prtArea .pgrid{grid-template-columns:repeat(2,1fr)}#prtArea .pcard{break-inside:avoid;page-break-inside:avoid}#prtArea img{max-width:220px}}
 </style>
 
 </head><body>
@@ -230,6 +240,29 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
           <input id="ajBathName" type="text" maxlength="30" placeholder="Baño">
           <label for="ajBathPrice">Precio</label>
           <input id="ajBathPrice" type="number" min="0" step="1" inputmode="decimal">
+          <div class="ajsec">Eventos</div>
+          <p class="note" style="margin:4px 0 0">Crea eventos y su QR desde aquí. También puedes generar pases individuales (cortesía o pagados por adelantado): cada uno sirve para una sola entrada y no se cobra en el estacionamiento.</p>
+          <div id="ajEvs"></div>
+          <button class="btn ghost" type="button" id="evNew">Agregar evento</button>
+          <div id="evFormBox" hidden>
+            <b id="evFormT">Nuevo evento</b>
+            <label for="evName">Nombre del evento</label>
+            <input id="evName" type="text" maxlength="40" placeholder="Ej.: Feria del Pueblo">
+            <label for="evMode">Cobro</label>
+            <select id="evMode"><option value="fijo">Por evento (precio fijo)</option><option value="hora">Por hora</option></select>
+            <label for="evPay">¿Cuándo se cobra?</label>
+            <select id="evPay"><option value="salida">Al salir</option><option value="entrada">Al entrar (solo precio por evento)</option></select>
+            <label for="evPrice" id="evPriceL">Precio por evento ($)</label>
+            <input id="evPrice" type="number" min="0" step="1" inputmode="decimal">
+            <div class="ajrow"><div><label for="evFrom">Desde</label><input id="evFrom" type="date"></div><div><label for="evTo">Hasta</label><input id="evTo" type="date"></div></div>
+            <label for="evCap">Cupo de entradas (opcional)</label>
+            <input id="evCap" type="number" min="1" step="1" inputmode="numeric">
+            <label for="evNote">Instrucciones (opcional)</label>
+            <input id="evNote" type="text" maxlength="200" placeholder="Ej.: Entrada por la puerta 2">
+            <p class="msg" id="evMsg" role="status"></p>
+            <button class="btn" type="button" id="evSave">Guardar evento</button>
+            <button class="btn ghost" type="button" id="evCancel">Cancelar</button>
+          </div>
           <div class="ajsec">General</div>
           <label for="ajCap">Capacidad (lugares)</label>
           <input id="ajCap" type="number" min="1" step="1" inputmode="numeric">
@@ -259,6 +292,23 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
   </div>
 </div>
 
+<div id="evDlg" hidden role="dialog" aria-modal="true" aria-labelledby="evDlgT"><div class="in">
+  <h2 id="evDlgT" style="margin-top:0">QR del evento</h2>
+  <p class="ajstate" id="evDlgSt"></p>
+  <div id="evDlgBody"></div>
+  <div id="evPaseGen" hidden>
+    <div class="ajsec">Generar pases</div>
+    <div class="ajrow"><div><label for="pgN">Cantidad</label><input id="pgN" type="number" min="1" max="100" step="1" value="1" inputmode="numeric"></div>
+    <div><label for="pgT">Tipo</label><select id="pgT"><option value="C">Cortesía</option><option value="P">Pagado por adelantado</option></select></div></div>
+    <label for="pgA">Para quién (opcional)</label>
+    <input id="pgA" type="text" maxlength="40" placeholder="Ej.: Juan Pérez">
+    <p class="msg" id="pgMsg" role="status"></p>
+    <button class="btn" type="button" id="pgGo">Generar pases</button>
+  </div>
+  <div class="evbt"><button class="btn" type="button" id="evDlgPrint">Imprimir o guardar PDF</button><button class="btn ghost" type="button" id="evDlgClose">Cerrar</button></div>
+</div></div>
+<div id="prtArea"></div>
+<script src="lib/qrcode-1.0.0.min.js"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)},CK='pdpark:consulta',per=1,data=null,demo=false,timer=null,tick=null,lastOk=0,busy=false,advOpen=false;
@@ -559,7 +609,9 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
   // que cambiaste y el teléfono los aplica cuando el cajero pulsa «Aceptar». No viajan claves, cajeros ni la impresora.
   var aj={row:null,base:null,norm:null,logo:undefined};
   var AJ_DEMO={name:'ESTACIONAMIENTO CENTRO',note:'Se cobra por hora o fracción.',noteDay:'Válido hasta el cierre del día.',xnote:'Gracias por su visita.',paper:'58',logoPct:100,tol:10,lostOn:true,lostFee:150,bathOn:true,bathName:'Baño',bathPrice:7,capacity:60,
-    types:[{id:'auto',name:'Auto',rate:20,day:80,on:true},{id:'moto',name:'Moto',rate:10,day:40,on:true},{id:'t2',name:'Camioneta',esc:true,steps:[30,25,20],rate:30,day:120,on:false}]};
+    types:[{id:'auto',name:'Auto',rate:20,day:80,on:true},{id:'moto',name:'Moto',rate:10,day:40,on:true},{id:'t2',name:'Camioneta',esc:true,steps:[30,25,20],rate:30,day:120,on:false}],
+    events:[{id:'FER7K2',name:'Feria del Pueblo',mode:'fijo',price:50,pay:'entrada',from:evDemoDay(0),to:evDemoDay(2),cap:200,used:37,note:'Entrada por la puerta 2',qr:'m',k:'0123456789abcdef0123456789abcdef',pl:[{n:1,t:'C',a:'Juan Pérez'},{n:2,t:'P',a:'Ana Ejemplo'}],pn:2,pu:[{n:1,at:Date.now()-3600000,t:'A-00012'}]}]};
+  function evDemoDay(d){var x=new Date(Date.now()+d*86400000),z=function(n){return ('0'+n).slice(-2)};return x.getFullYear()+'-'+z(x.getMonth()+1)+'-'+z(x.getDate())}
   function ajReset(){aj={row:null,base:null,norm:null,logo:undefined};$('ajBox').hidden=true;$('ajOpen').hidden=false;$('ajForm').hidden=true;$('ajMsg').textContent='';$('ajState').textContent='';$('ajState').className='msg'}
   function ajSay(t,bad){var m=$('ajMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')}
   function ajFmt(s){try{return new Date(s).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return ''}}
@@ -576,7 +628,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     if(e&&e.code)return 'El servidor respondió con un error ('+e.code+').';
     return 'No hay conexión. Intenta de nuevo.';
   }
-  function ajNorm(v){v=v||{};return {name:v.name||'',note:v.note||'',noteDay:v.noteDay||'',xnote:v.xnote||'',paper:v.paper==='80'?'80':'58',logoPct:v.logoPct||100,tol:v.tol||0,lostOn:v.lostOn===true,lostFee:v.lostFee||0,bathOn:v.bathOn===true,bathName:v.bathName||'',bathPrice:v.bathPrice||0,capacity:v.capacity||50,types:Array.isArray(v.types)?v.types:[]}}
+  function ajNorm(v){v=v||{};return {name:v.name||'',note:v.note||'',noteDay:v.noteDay||'',xnote:v.xnote||'',paper:v.paper==='80'?'80':'58',logoPct:v.logoPct||100,tol:v.tol||0,lostOn:v.lostOn===true,lostFee:v.lostFee||0,bathOn:v.bathOn===true,bathName:v.bathName||'',bathPrice:v.bathPrice||0,capacity:v.capacity||50,types:Array.isArray(v.types)?v.types:[],events:Array.isArray(v.events)?v.events:[]}}
   function ajState(){
     var r=aj.row,e=$('ajState');if(!r){e.textContent='';return}
     var t='',w=false;
@@ -593,7 +645,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     $('ajLogoDel').hidden=aj.logo===''||!(src||big);
   }
   function ajFill(v){
-    var n=ajNorm(v);
+    var n=ajNorm(v);aj.evs=JSON.parse(JSON.stringify(n.events));evFormClose();evDraw();
     $('ajName').value=n.name;$('ajNote').value=n.note;$('ajNoteDay').value=n.noteDay;$('ajXNote').value=n.xnote;
     Array.prototype.forEach.call(document.querySelectorAll('input[name="ajPaper"]'),function(r){r.checked=r.value===n.paper});
     ajLogoUI(aj.logo!==undefined?aj.logo:v.logo,v.logoGrande);
@@ -617,6 +669,113 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
       box.appendChild(d);
     });
   }
+  // ===== Eventos: se crean aquí y viajan al teléfono con los demás ajustes; el QR del evento y los pases se hacen aquí =====
+  var EVF=['name','mode','price','from','to','pay','cap','note','k','pl'];
+  function evRnd(n,abc){var a=new Uint8Array(n),o='';crypto.getRandomValues(a);for(var i=0;i<n;i++)o+=abc.charAt(a[i]%abc.length);return o}
+  function evSame(a,b){return EVF.every(function(k){return JSON.stringify(a[k]===undefined?null:a[k])===JSON.stringify(b[k]===undefined?null:b[k])})}
+  function evPick(e){var o={id:e.id};EVF.forEach(function(k){if(e[k]!==undefined&&e[k]!=='')o[k]=e[k]});return o}
+  function evMerge(base,ch){var l=JSON.parse(JSON.stringify(base||[]));(ch||[]).forEach(function(x){var i=-1;l.forEach(function(y,j){if(y.id===x.id)i=j});
+    if(x.del){if(i>-1)l.splice(i,1);return}if(i>-1){var y=l[i];EVF.forEach(function(k){if(x[k]===undefined)delete y[k];else y[k]=x[k]})}else l.push(JSON.parse(JSON.stringify(x)))});return l}
+  function evChanges(){var b={},o=[];(aj.norm&&aj.norm.events||[]).forEach(function(e){b[e.id]=e});
+    (aj.evs||[]).forEach(function(e){var x=b[e.id];if(!x||!evSame(e,x))o.push(evPick(e));delete b[e.id]});
+    Object.keys(b).forEach(function(id){o.push({id:id,del:true})});return o}
+  function evMoney(n){return '$'+(+n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function evRate(e){return e.mode==='hora'?evMoney(e.price)+' por hora':evMoney(e.price)+' por evento'+(e.pay==='entrada'?' · se cobra al entrar':'')}
+  function evDay(s){var p=String(s||'').split('-');return p.length===3?new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):''}
+  function evDates(e){if(!e.from&&!e.to)return 'Sin fecha límite';if(e.from===e.to)return 'Válido el '+evDay(e.from);return 'Del '+evDay(e.from)+' al '+evDay(e.to)}
+  function evGet(id){return (aj.evs||[]).filter(function(e){return e.id===id})[0]||null}
+  // En qué estado está cada evento respecto al teléfono
+  function evSt(e){var b=(aj.norm&&aj.norm.events||[]).filter(function(x){return x.id===e.id})[0],s=(aj.sent||[]).filter(function(x){return x.id===e.id})[0];
+    if(b&&evSame(e,b))return {k:'ok',t:'En el teléfono'};
+    if(s&&!s.del&&evSame(e,s))return {k:'wait',t:'Enviado: esperando que el cajero lo acepte'};
+    return {k:'new',t:b?'Cambios sin enviar':'Sin enviar'};}
+  function evDraw(){var box=$('ajEvs');if(!box)return;box.innerHTML='';
+    if(!(aj.evs||[]).length){box.appendChild(el('p','note','No hay eventos.'));return}
+    aj.evs.forEach(function(e){var c=el('div','evc'),st=evSt(e);c.appendChild(el('b',null,e.name));
+      c.appendChild(el('small',null,evRate(e)));c.appendChild(el('small',null,evDates(e)+(e.cap>0?' · cupo '+e.cap:'')));
+      if(e.used||e.cap>0)c.appendChild(el('small',null,'Entradas registradas: '+(e.used||0)+(e.cap>0?' de '+e.cap:'')));
+      if((e.pl||[]).length)c.appendChild(el('small',null,'Pases: '+e.pl.length+' generados · '+(e.pu||[]).length+' usados'));
+      c.appendChild(el('span','evst'+(st.k==='ok'?'':' '+st.k),st.t));
+      var bt=el('div','evbt');[['QR del evento',function(){evQr(e)}],['Pases',function(){evPases(e)}],['Cambiar',function(){evForm(e)}],['Quitar',function(){evDel(e)}]].forEach(function(x,i){var b=el('button','btn'+(i?' ghost':''),x[0]);b.type='button';b.onclick=x[1];bt.appendChild(b)});
+      c.appendChild(bt);box.appendChild(c)});
+  }
+  var evEd=null;
+  function evMsg(t,bad){var m=$('evMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')}
+  function evPayUI(){var h=$('evMode').value==='hora';$('evPay').disabled=h;if(h)$('evPay').value='salida';$('evPriceL').textContent=h?'Precio por hora ($)':'Precio por evento ($)'}
+  function evForm(e){evEd=e?e.id:null;var hoy=new Date(),z=function(n){return ('0'+n).slice(-2)},hs=hoy.getFullYear()+'-'+z(hoy.getMonth()+1)+'-'+z(hoy.getDate());
+    $('evFormT').textContent=e?'Cambiar evento':'Nuevo evento';$('evName').value=e?e.name:'';$('evMode').value=e&&e.mode==='hora'?'hora':'fijo';$('evPay').value=e&&e.pay==='entrada'?'entrada':'salida';
+    $('evPrice').value=e?e.price:'';$('evFrom').value=e?(e.from||''):hs;$('evTo').value=e?(e.to||''):hs;$('evCap').value=e&&e.cap>0?e.cap:'';$('evNote').value=e?(e.note||''):'';
+    evPayUI();evMsg('');$('evFormBox').hidden=false;$('evNew').hidden=true;$('evName').focus()}
+  function evFormClose(){if(!$('evFormBox'))return;$('evFormBox').hidden=true;$('evNew').hidden=false;evEd=null}
+  function evDel(e){if(!confirm('¿Quitar el evento «'+e.name+'»? Su QR y sus pases dejarán de funcionar cuando el cajero acepte el cambio.'))return;aj.evs=aj.evs.filter(function(x){return x.id!==e.id});evDraw();ajSay('Evento quitado. Toca «Enviar al teléfono» para que se aplique.')}
+  function evSave(){
+    var nm=$('evName').value.trim(),pr=ajNumOf($('evPrice').value,100000),f=$('evFrom').value,t=$('evTo').value,cp=$('evCap').value.trim();
+    if(nm.length<2){evMsg('Escribe el nombre del evento.',true);return}
+    if(pr===null){evMsg('Escribe el precio del evento (0 o más).',true);return}
+    if(f&&t&&t<f){evMsg('La fecha «Hasta» no puede ser antes de «Desde».',true);return}
+    if(aj.evs.some(function(x){return x.id!==evEd&&x.name.toLowerCase()===nm.toLowerCase()})){evMsg('Ya hay un evento con ese nombre.',true);return}
+    var cpn=cp?parseInt(cp,10):0;if(cp&&!(cpn>0)){evMsg('El cupo debe ser un número entero mayor que 0, o déjalo vacío.',true);return}
+    var e=evEd?evGet(evEd):null,nuevo=!e;if(!e){e={id:evRnd(6,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'),k:evRnd(32,'0123456789abcdef'),qr:'m'};aj.evs.push(e)}
+    e.name=nm;e.mode=$('evMode').value==='hora'?'hora':'fijo';e.price=pr;e.from=f||'';e.to=t||'';
+    if(e.mode==='fijo'&&$('evPay').value==='entrada')e.pay='entrada';else delete e.pay;if(cpn>0)e.cap=cpn;else delete e.cap;
+    var nt=$('evNote').value.trim();if(nt)e.note=nt;else delete e.note;
+    evFormClose();evDraw();ajSay((nuevo?'Evento creado.':'Evento cambiado.')+' Toca «Enviar al teléfono» para que llegue al estacionamiento.');
+  }
+  // ---- QR y pases ----
+  function evCode(e){return 'PDPEV|'+e.id+'|'+String(e.name||'').toUpperCase().replace(/\|/g,' ').slice(0,40)}
+  function evHex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+  function evFirma(e,n){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(e.k||'')+'|'+e.id+'|'+n)).then(function(b){return evHex(b).slice(0,10).toUpperCase()})}
+  function evPaseTxt(q){return 'Pase '+('00'+q.n).slice(-3)+' · '+(q.t==='P'?'Pagado por adelantado':'Cortesía')}
+  // Tarjeta del pase como imagen (para descargar, compartir o imprimir)
+  function evCard(e,code,q){
+    var W=600,H=880,cv=document.createElement('canvas');cv.width=W;cv.height=H;var g=cv.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#111';g.textAlign='center';g.textBaseline='top';
+    var name=(aj.norm&&aj.norm.name)||'Estacionamiento',y=30;
+    function tx(t,sz,b,col){g.font=(b?'700 ':'')+sz+'px system-ui,sans-serif';g.fillStyle=col||'#111';var w=String(t).split(' '),line='',ls=[];w.forEach(function(x){var tt=line?line+' '+x:x;if(g.measureText(tt).width>W-60&&line){ls.push(line);line=x}else line=tt});if(line)ls.push(line);ls.forEach(function(l){g.fillText(l,W/2,y);y+=sz*1.3})}
+    tx(name,30,1);tx(q?evPaseTxt(q):'Pase de evento',24,q,q?'#0b6b3a':'#444');if(q&&q.a)tx(q.a,24,0,'#444');y+=4;tx(e.name,40,1);
+    var d=document.createElement('div');new QRCode(d,{text:code,width:400,height:400,correctLevel:QRCode.CorrectLevel.M});var qc=d.querySelector('canvas');y+=6;g.drawImage(qc,(W-400)/2,y);y+=420;
+    tx(q?'Sin cobro en el estacionamiento · una sola entrada':'Tarifa especial: '+evRate(e),22,1);tx(evDates(e),22);if(e.note)tx(e.note,22,1);tx('Presenta este QR al llegar.',20,0,'#444');
+    var o=document.createElement('canvas');o.width=W;o.height=Math.min(H,Math.ceil(y+24));o.getContext('2d').drawImage(cv,0,0);return o;
+  }
+  function evImgBox(cv,fname){var w=el('div','pcard'),im=el('img');im.src=cv.toDataURL('image/png');im.alt=fname;w.appendChild(im);
+    var b=el('button','btn ghost','Descargar o compartir');b.type='button';b.style.minHeight='38px';b.style.fontSize='14px';
+    b.onclick=function(){cv.toBlob(function(bl){var f=null;try{f=new File([bl],fname,{type:'image/png'})}catch(x){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){});return}
+      var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=fname;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)},'image/png')};
+    w.appendChild(b);return w}
+  function evSlug(t){return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+  var evCur=null;
+  function evDlgOpen(t,e){evCur=e;$('evDlgT').textContent=t;var st=evSt(e);$('evDlgSt').className='ajstate'+(st.k==='ok'?'':' wait');$('evDlgBody').innerHTML='';$('pgMsg').textContent='';$('evDlg').hidden=false;return st}
+  function evQr(e){var st=evDlgOpen('QR del evento «'+e.name+'»',e);$('evPaseGen').hidden=true;
+    $('evDlgSt').textContent=st.k==='ok'?'Este QR ya funciona en el teléfono del estacionamiento.':'Este QR funcionará cuando el evento llegue al teléfono y el cajero lo acepte ('+st.t.toLowerCase()+').';
+    if(typeof QRCode==='undefined'){$('evDlgBody').appendChild(el('p','msg bad','No se pudo cargar el generador de QR. Recarga la página.'));return}
+    $('evDlgBody').appendChild(evImgBox(evCard(e,evCode(e),null),'evento-'+evSlug(e.name)+'.png'))}
+  function evPases(e){var st=evDlgOpen('Pases del evento «'+e.name+'»',e);$('evPaseGen').hidden=false;
+    var enTel=(aj.norm&&aj.norm.events||[]).some(function(x){return x.id===e.id&&x.k===e.k});
+    $('evDlgSt').textContent=enTel?'Los pases funcionan desde ya: el teléfono reconoce su firma. Cada pase sirve para una sola entrada y no se cobra.':'Los pases funcionarán cuando el evento llegue al teléfono y el cajero lo acepte. Cada pase sirve para una sola entrada y no se cobra.';
+    evPasesDraw(e)}
+  function evPasesDraw(e){var box=$('evDlgBody');box.innerHTML='';var pl=e.pl||[],used={};(e.pu||[]).forEach(function(u){used[u.n]=u});
+    if(!pl.length){box.appendChild(el('p','note','Todavía no hay pases. Genera los que necesites abajo.'));return}
+    if(typeof QRCode==='undefined'){box.appendChild(el('p','msg bad','No se pudo cargar el generador de QR. Recarga la página.'));return}
+    box.appendChild(el('p','note',pl.length+(pl.length===1?' pase':' pases')+' · '+Object.keys(used).length+' usados. Los más nuevos aparecen primero.'));
+    var grid=el('div','pgrid');box.appendChild(grid);
+    pl.slice().reverse().slice(0,60).forEach(function(q){var ph=el('div','pcard');ph.appendChild(el('small',null,evPaseTxt(q)+(used[q.n]?' · USADO':'')));grid.appendChild(ph);
+      evFirma(e,q.n).then(function(sig){var c=evImgBox(evCard(e,evCode(e)+'|'+q.n+'|'+sig,q),'pase-'+('00'+q.n).slice(-3)+'-'+evSlug(e.name)+'.png');if(used[q.n]){var u=el('p','note','Usado');c.insertBefore(u,c.firstChild)}grid.replaceChild(c,ph)})});
+    if(pl.length>60)box.appendChild(el('p','note','Se muestran los 60 más nuevos.'));
+  }
+  try{$('evNew').onclick=function(){evForm(null)};$('evCancel').onclick=evFormClose;$('evSave').onclick=evSave;$('evMode').onchange=evPayUI;
+  $('evDlgClose').onclick=function(){$('evDlg').hidden=true;evDraw()};
+  $('pgGo').onclick=function(){var e=evCur;if(!e)return;var n=parseInt($('pgN').value,10),m=$('pgMsg');
+    if(!(n>=1&&n<=100)){m.className='msg bad';m.textContent='Escribe una cantidad de 1 a 100.';return}
+    var pl=e.pl=e.pl||[];if(pl.length+n>500){m.className='msg bad';m.textContent='Cada evento puede tener hasta 500 pases.';return}
+    var top=pl.reduce(function(a,q){return Math.max(a,q.n)},e.pn||0),a=$('pgA').value.trim().slice(0,40),t=$('pgT').value==='P'?'P':'C';
+    for(var i=1;i<=n;i++)pl.push({n:top+i,t:t,a:a});e.pn=top+n;
+    evPasesDraw(e);m.className='msg';m.textContent=(n===1?'Pase generado':n+' pases generados')+'. Toca «Enviar al teléfono» para que el cajero vea a quién son (los pases ya se pueden usar si el evento está en el teléfono).';$('pgA').value='';};
+  $('evDlgPrint').onclick=function(){var pa=$('prtArea');pa.innerHTML='';var g=el('div','pgrid');pa.appendChild(g);
+    Array.prototype.forEach.call(document.querySelectorAll('#evDlgBody .pcard img'),function(im){var c=el('div','pcard'),i2=el('img');i2.src=im.src;c.appendChild(i2);g.appendChild(c)});
+    if(!g.children.length){$('pgMsg').className='msg bad';$('pgMsg').textContent='No hay nada que imprimir todavía.';return}
+    document.body.classList.add('prt');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('prt')},500)},200)};
+  }catch(x){console.error(x)}
   function ajNumOf(s,max){if(String(s).trim()==='')return null;var v=Number(String(s).replace(',','.'));return isFinite(v)&&v>=0&&v<=max?Math.round(v*100)/100:null}
   // Solo lo que cambió respecto a lo que tiene el teléfono
   function ajCollect(){
@@ -646,11 +805,12 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     });
     if(b.types.length&&!anyOn)err=err||'Deja al menos un tipo de vehículo que aparezca en Entrada.';
     if(ts.length)o.types=ts;
+    var ec=evChanges();if(ec.length)o.events=ec;
     return {o:o,err:err};
   }
   function ajLoad(keepMsg){
     if(!keepMsg)ajSay('');
-    if(demo){aj.row={estado:'aplicado',visto_at:new Date(Date.now()-3600000).toISOString(),actual_at:new Date(Date.now()-600000).toISOString(),actual:AJ_DEMO,ver:3};aj.base=AJ_DEMO;aj.norm=ajNorm(AJ_DEMO);aj.logo=undefined;ajFill(AJ_DEMO);ajState();$('ajForm').hidden=false;return Promise.resolve()}
+    if(demo){aj.row={estado:'aplicado',visto_at:new Date(Date.now()-3600000).toISOString(),actual_at:new Date(Date.now()-600000).toISOString(),actual:AJ_DEMO,ver:3};aj.base=AJ_DEMO;aj.norm=ajNorm(AJ_DEMO);aj.logo=undefined;aj.sent=[];ajFill(AJ_DEMO);ajState();$('ajForm').hidden=false;return Promise.resolve()}
     $('ajState').className='msg';$('ajState').textContent='Buscando los ajustes del teléfono…';
     return ajReq('GET','?select=actual,actual_at,nuevo,ver,estado,visto_at,updated_at&device=eq.'+encodeURIComponent(ajDev())+'&limit=1').then(function(rows){
       var r=rows&&rows[0];aj.row=r||null;
@@ -661,7 +821,9 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
       var view=JSON.parse(JSON.stringify(r.actual));
       if(r.estado==='pendiente'&&r.nuevo){var nv=r.nuevo;Object.keys(nv).forEach(function(k){
         if(k==='types'&&Array.isArray(nv.types)){(view.types||[]).forEach(function(t){nv.types.forEach(function(x){if(x&&x.id===t.id)Object.keys(x).forEach(function(q){t[q]=x[q]})})})}
+        else if(k==='events')view.events=evMerge(view.events,nv.events);
         else if(k==='logo')aj.logo=nv.logo;else view[k]=nv[k]})}
+      aj.sent=(r.estado==='pendiente'&&r.nuevo&&Array.isArray(r.nuevo.events))?r.nuevo.events:[];
       ajFill(view);ajState();$('ajForm').hidden=false;
     }).catch(function(e){$('ajForm').hidden=true;$('ajState').className='msg bad';$('ajState').textContent=ajErr(e)});
   }
