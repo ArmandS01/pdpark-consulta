@@ -1,9 +1,9 @@
 {
- "code": 238,
- "version": "1.238",
- "fecha": "2026-12-26",
- "nota": "Cambio de cajero siempre con corte parcial y, al abrir, solo pide el NIP del cajero en turno. Aviso para hacer corte parcial cada $1,000 en efectivo (se puede desactivar). El PDF del corte aparece solo, con Imprimir, Enviar por WhatsApp y Guardar en el teléfono. Estadísticas se guardan directo en Documentos. Textos de ayuda más cortos.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=238",
+ "code": 240,
+ "version": "1.240",
+ "fecha": "2026-12-27",
+ "nota": "Al hacer el corte total termina el turno del cajero y el siguiente entra con su nombre y NIP. En los eventos se puede elegir cobrar al entrar: el boleto sale PAGADO y a la salida ya no se cobra.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=240",
  "bytes": 3394781,
- "sha256": "df73c3ef58ad252f91ac8ef5fcd08e45b7dd5d0ffe3c2e3e73ee4ecde72797d4"
+ "sha256": "4a820e38a3518c73c72e523eb73281a7741c7c2b2c6968bdf5247c6e729ba221"
 }
