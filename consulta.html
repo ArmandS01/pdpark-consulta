@@ -783,7 +783,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
   function ajCollect(){
     var b=aj.norm,o={},err='';
     function chg(k,v){if(v===null){err=err||'Revisa los números: solo cantidades de 0 en adelante.';return}if(JSON.stringify(v)!==JSON.stringify(b[k]))o[k]=v}
-    var nm=$('ajName').value.trim();if(!nm)err='Escribe el nombre del estacionamiento.';else chg('name',nm);
+    var nm=$('ajName').value.trim();if(!nm){if(b.name)err='Escribe el nombre del estacionamiento (en la sección Boleto, arriba).'}else chg('name',nm);
     chg('note',$('ajNote').value);chg('noteDay',$('ajNoteDay').value);chg('xnote',$('ajXNote').value);
     var pp=document.querySelector('input[name="ajPaper"]:checked');if(pp)chg('paper',pp.value);
     if(aj.logo!==undefined)o.logo=aj.logo;
