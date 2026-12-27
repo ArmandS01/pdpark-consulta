@@ -253,6 +253,9 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
             <button class="btn ghost" type="button" id="evCancel">Cancelar</button>
           </div>
           <div id="ajEvs"></div>
+          <label class="ajchk"><input type="checkbox" class="obChk" id="obEv" checked>Obligatorio: se aplica sin que el cajero pueda rechazarlo</label>
+          <p class="note" style="margin:2px 0 0">El teléfono avisa qué cambió. Si lo quitas, el cajero decide si lo acepta. Desde PD Park Pro 1.243.</p>
+
           <p class="msg" id="evSay" role="status"></p>
         </div>
       </div>
@@ -299,6 +302,8 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
           <div class="ajsec">General</div>
           <label for="ajCap">Capacidad (lugares)</label>
           <input id="ajCap" type="number" min="1" step="1" inputmode="numeric">
+          <label class="ajchk"><input type="checkbox" class="obChk" id="obAj" checked>Obligatorio: se aplica sin que el cajero pueda rechazarlo</label>
+          <p class="note" style="margin:2px 0 0">El teléfono avisa qué cambió. Si lo quitas, el cajero decide si lo acepta. Desde PD Park Pro 1.243.</p>
           <button class="btn" type="button" id="ajSend">Enviar al teléfono</button>
           <button class="btn ghost" type="button" id="ajCancel" hidden>Cancelar el envío pendiente</button>
           <p class="msg" id="ajMsg" role="status"></p>
@@ -753,10 +758,13 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     if(!Object.keys(r.o).length){evSay(okTxt);return Promise.resolve(true)}
     if(demo){evSay(okTxt+' (Es un ejemplo: no se envió nada al teléfono.)');evDraw();return Promise.resolve(true)}
     evSay('Enviando al teléfono…');
-    return ajReq('POST','?on_conflict=user_id,device',{device:ajDev(),nuevo:r.o,ver:((aj.row&&aj.row.ver)||0)+1,estado:'pendiente',updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal')
-    .then(function(){return ajLoad(true).then(function(){evAfter();evSay(okTxt+' Enviado: el cajero lo acepta en el teléfono en unos minutos.');return true})})
+    return ajReq('POST','?on_conflict=user_id,device',{device:ajDev(),nuevo:obNuevo(r.o),ver:((aj.row&&aj.row.ver)||0)+1,estado:'pendiente',updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal')
+    .then(function(){return ajLoad(true).then(function(){evAfter();evSay(okTxt+' '+obTxt());return true})})
     .catch(function(x){evSay(ajErr(x),true);evDraw();return false});
   }
+  function obOn(){try{return localStorage.getItem('pdpark:ob')!=='0'}catch(x){return true}}
+  function obNuevo(o){if(obOn())o._ob=true;return o}
+  function obTxt(){return obOn()?'Enviado: el teléfono lo aplica solo en unos minutos.':'Enviado: el cajero lo acepta en el teléfono en unos minutos.'}
   function evAfter(){var ok=!!aj.norm;$('evMain').hidden=!ok;var st=$('ajState');$('evState').textContent=st.textContent;$('evState').className=st.className;if(ok&&!(aj.row&&aj.row.estado==='pendiente'))$('evState').textContent='';$('evState').hidden=!$('evState').textContent}
   var evEd=null;
   function evMsg(t,bad){var m=$('evMsg');m.textContent=t||'';m.className='msg'+(bad?' bad':'')}
@@ -795,7 +803,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     for(var i=1;i<=n;i++)pl.push({n:top+i,t:t,a:a});e.pn=top+n;evLocSave(e);cxClose();evDraw();
     var txt=n===1?'Pase creado.':n+' pases creados.';
     var enTel=(aj.norm&&aj.norm.events||[]).some(function(x){return x.id===e.id});
-    if(nuevo||!enTel)evSend(txt+' Es la primera vez: el cajero verá un aviso una sola vez para activarlos.').then(function(){evPases(evGet(e.id)||e)});
+    if(nuevo||!enTel)evSend(txt+(obOn()?' Es la primera vez: el teléfono los activa solo.':' Es la primera vez: el cajero verá un aviso una sola vez para activarlos.')).then(function(){evPases(evGet(e.id)||e)});
     else{evSay(txt+' Ya funcionan, sin avisarle al cajero.');evPases(e)}
   }
   // ---- QR y pases ----
@@ -829,7 +837,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     $('evDlgBody').appendChild(evImgBox(evCard(e,evCode(e),null),'evento-'+evSlug(e.name)+'.png'))}
   function evPases(e){var st=evDlgOpen(evIsCx(e)?'Pases de cortesía':'Pases del evento «'+e.name+'»',e);$('evPaseGen').hidden=false;
     var enTel=(aj.norm&&aj.norm.events||[]).some(function(x){return x.id===e.id&&x.k===e.k});
-    $('evDlgSt').textContent=(enTel?'Ya funcionan: el teléfono los reconoce al escanearlos.':'Funcionarán en cuanto el cajero acepte el aviso en el teléfono.')+' Cada pase sirve para una sola entrada, sin cobro. Descárgalo o compártelo por WhatsApp.';$('evDlgSt').className='ajstate'+(enTel?'':' wait');
+    $('evDlgSt').textContent=(enTel?'Ya funcionan: el teléfono los reconoce al escanearlos.':'Funcionarán en cuanto el evento llegue al teléfono (unos minutos).')+' Cada pase sirve para una sola entrada, sin cobro. Descárgalo o compártelo por WhatsApp.';$('evDlgSt').className='ajstate'+(enTel?'':' wait');
     evPasesDraw(e)}
   function evPasesDraw(e){var box=$('evDlgBody');box.innerHTML='';var pl=e.pl||[],used={};(e.pu||[]).forEach(function(u){used[u.n]=u});
     if(!pl.length){box.appendChild(el('p','note','Todavía no hay pases. Genera los que necesites abajo.'));return}
@@ -841,6 +849,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     if(pl.length>60)box.appendChild(el('p','note','Se muestran los 60 más nuevos.'));
   }
   try{$('evNew').onclick=function(){evForm(null)};$('evCancel').onclick=evFormClose;$('evSave').onclick=evSave;$('evCobro').onchange=evPayUI;
+  Array.prototype.forEach.call(document.querySelectorAll('.obChk'),function(c){c.checked=obOn();c.onchange=function(){try{localStorage.setItem('pdpark:ob',c.checked?'1':'0')}catch(x){}Array.prototype.forEach.call(document.querySelectorAll('.obChk'),function(d){d.checked=c.checked})}});
   $('cxNew').onclick=cxOpen;$('cxCancel').onclick=cxClose;$('cxGo').onclick=cxGo;
   $('evOpen').onclick=function(){$('evOpen').hidden=true;$('evBox').hidden=false;evSay('');ajLoad().then(evAfter)};
   $('evDlgClose').onclick=function(){$('evDlg').hidden=true;evDraw()};
@@ -929,8 +938,8 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     if(!Object.keys(r.o).length){if(pend)$('ajCancel').onclick();else ajSay('No cambiaste nada.',true);return}
     if(demo){ajSay('Es un ejemplo: no se envió nada.');return}
     ajSay('Enviando…');var btn=$('ajSend');btn.disabled=true;
-    ajReq('POST','?on_conflict=user_id,device',{device:ajDev(),nuevo:r.o,ver:((aj.row&&aj.row.ver)||0)+1,estado:'pendiente',updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal')
-    .then(function(){btn.disabled=false;ajSay('Enviado. El cajero verá el aviso en el teléfono en unos minutos (al abrir la app o cada 5 minutos).');return ajLoad(true)})
+    ajReq('POST','?on_conflict=user_id,device',{device:ajDev(),nuevo:obNuevo(r.o),ver:((aj.row&&aj.row.ver)||0)+1,estado:'pendiente',updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal')
+    .then(function(){btn.disabled=false;ajSay(obOn()?'Enviado. El teléfono lo aplica solo en unos minutos (al abrir la app o cada 5 minutos) y avisa qué cambió.':'Enviado. El cajero verá el aviso en el teléfono en unos minutos (al abrir la app o cada 5 minutos).');return ajLoad(true)})
     .catch(function(e){btn.disabled=false;ajSay(ajErr(e),true)});
   };
   $('ajCancel').onclick=function(){
