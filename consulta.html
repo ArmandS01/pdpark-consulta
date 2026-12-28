@@ -108,6 +108,9 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.pgrid .pcard{margin:0}.pgrid .pcard img{max-width:150px}
 #prtArea{display:none}
 @media print{body.prt>*{display:none!important}body.prt #prtArea{display:block!important}#prtArea .pgrid{grid-template-columns:repeat(2,1fr)}#prtArea .pcard{break-inside:avoid;page-break-inside:avoid}#prtArea img{max-width:220px}}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.jump a{flex:1 1 auto;text-align:center;padding:10px 12px;border:1.5px solid var(--line,#ccc);border-radius:999px;text-decoration:none;color:inherit;font-weight:600;font-size:14px}
+.ajgrp{border:1px solid var(--line,#ccc);border-radius:12px;padding:0 12px;margin:10px 0}.ajgrp>summary{cursor:pointer;font-weight:700;padding:12px 0;list-style:none}.ajgrp>summary::after{content:" ›";float:right}.ajgrp[open]>summary::after{content:" ⌄"}.ajgrp[open]{padding-bottom:12px}
+html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
 </style>
 
 </head><body>
@@ -161,57 +164,14 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
       <div class="kpi"><b id="sal">0</b><span>Salidas</span></div>
     </div>
 
-    <section class="card" style="margin-top:14px">
-      <h2>Tipos más frecuentes</h2>
-      <div id="types"></div>
-    </section>
-
-    <section class="card" style="margin-top:14px">
-      <h2 id="hoursTitle">Horas de mayor ocupación</h2>
-      <div class="cols" id="hours" role="img" aria-label="Ocupación por hora"></div>
-      <div class="axis" id="hoursAxis"></div>
-      <p class="note" id="hoursNote"></p>
-    </section>
-
-    <section class="card" style="margin-top:14px">
-      <h2>Comparación entre días</h2>
-      <div class="cols" id="daysChart" role="img" aria-label="Recaudado por día"></div>
-      <div class="axis" id="daysAxis"></div>
-      <p class="note" id="daysNote"></p>
-    </section>
-
-    <section class="card" style="margin-top:14px">
-      <h2 id="penTitle">Pensiones mensuales</h2>
-      <p class="note" style="margin-top:0">Va aparte: no se suma a lo recaudado de vehículos y baño.</p>
-      <div class="grid">
-        <div class="kpi money"><span id="penLbl">Cobrado hoy</span><b id="penMoney">$0</b></div>
-        <div class="kpi"><b id="penN">0</b><span>Mensualidades cobradas</span></div>
-        <div class="kpi"><b id="penOk">–</b><span>Vigentes</span></div>
-        <div class="kpi"><b id="penVe">–</b><span>Vencidas o sin pago</span></div>
-      </div>
-      <div class="cols" id="penChart" role="img" aria-label="Pensiones cobradas por día" style="margin-top:12px"></div>
-      <div class="axis" id="penAxis"></div>
-      <p class="note" id="penNote"></p>
-      <div class="chead" id="penListT" style="margin-top:14px">Pensionados</div>
-      <div id="penList"></div>
-    </section>
-
-    <section class="card" style="margin-top:14px">
-      <h2>Cortes</h2>
-      <p class="note" id="cutsNote" style="margin-top:0">Los últimos 30 cortes. Toca uno para ver el reporte; los extendidos traen el detalle de cada vehículo.</p>
-      <div class="links" style="margin:0 0 12px">
-        <button class="btn" type="button" id="cutXlsx">Respaldar cortes en Excel</button>
-        <button class="btn ghost" type="button" id="cutShare" hidden>Compartir o guardar en Drive…</button>
-      </div>
-      <p class="note" id="cutArch" style="margin-top:0"></p>
-      <p class="msg" id="cutMsg" role="status" style="margin:0 0 10px"></p>
-      <div id="cutsList"></div>
-    </section>
+    <nav class="jump" aria-label="Ir a">
+      <a href="#evCard">Eventos y pases</a><a href="#ajCard">Ajustes</a><a href="#penSec">Pensiones</a><a href="#cutSec">Cortes</a><a href="#actCard">Actualizar app</a>
+    </nav>
 
     <section class="card" style="margin-top:14px" id="evCard">
       <h2>Eventos y cortesías</h2>
-      <p class="note" style="margin-top:0">Regala pases o crea eventos con tarifa especial. El teléfono del estacionamiento reconoce sus QR al escanearlos. Solo en PD Park Pro 1.242 o posterior.</p>
-      <button class="btn" type="button" id="evOpen">Abrir</button>
+      <p class="note" style="margin-top:0">Regala pases o crea eventos con tarifa especial. El teléfono reconoce sus QR al escanearlos.</p>
+      <button class="btn" type="button" id="evOpen" style="display:none">Abrir</button>
       <div id="evBox" hidden>
         <p class="msg" id="evState" role="status"></p>
         <div id="evMain" hidden>
@@ -263,12 +223,12 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
 
     <section class="card" style="margin-top:14px" id="ajCard">
       <h2>Ajustes del estacionamiento</h2>
-      <p class="note" style="margin-top:0">Cambia los textos del boleto, el logo, las tarifas, el baño y la capacidad del teléfono del estacionamiento (los eventos y cortesías están en su propia sección, arriba). Los cambios llegan al teléfono en unos minutos y se aplican solos; el teléfono avisa qué cambió. Solo en PD Park Pro.</p>
-      <button class="btn" type="button" id="ajOpen">Cambiar ajustes</button>
+      <p class="note" style="margin-top:0">Toca un grupo, cambia lo que necesites y pulsa «Enviar al teléfono». El teléfono lo aplica solo y avisa qué cambió.</p>
+      <button class="btn" type="button" id="ajOpen" style="display:none">Cambiar ajustes</button>
       <div id="ajBox" hidden>
         <p class="msg" id="ajState" role="status"></p>
         <div id="ajForm" class="ajf" hidden>
-          <div class="ajsec">Boleto</div>
+          <details class="ajgrp"><summary>Boleto</summary>
           <label for="ajName">Nombre del estacionamiento</label>
           <input id="ajName" type="text" maxlength="60">
           <label for="ajNote">Texto del boleto de entrada</label>
@@ -286,28 +246,88 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
           <input id="ajLogoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
           <label for="ajLogoPct">Tamaño del logo (nivel 5 a 300; 143 = ancho completo del papel)</label>
           <input id="ajLogoPct" type="number" min="5" max="300" step="5" inputmode="numeric">
-          <div class="ajsec">Tarifas</div>
+          </details>
+          <details class="ajgrp"><summary>Tarifas</summary>
           <div id="ajTypes"></div>
           <label for="ajTol">Tolerancia sin cobro (minutos)</label>
           <input id="ajTol" type="number" min="0" max="600" step="1" inputmode="numeric">
           <label class="ajchk"><input type="checkbox" id="ajLostOn">Cobrar boleto perdido</label>
           <label for="ajLostFee">Precio del boleto perdido</label>
           <input id="ajLostFee" type="number" min="0" step="1" inputmode="decimal">
-          <div class="ajsec">Baño</div>
+          </details>
+          <details class="ajgrp"><summary>Baño</summary>
           <label class="ajchk"><input type="checkbox" id="ajBathOn">Cobrar baño</label>
           <label for="ajBathName">Nombre</label>
           <input id="ajBathName" type="text" maxlength="30" placeholder="Baño">
           <label for="ajBathPrice">Precio</label>
           <input id="ajBathPrice" type="number" min="0" step="1" inputmode="decimal">
-          <div class="ajsec">General</div>
+          </details>
+          <details class="ajgrp"><summary>General</summary>
           <label for="ajCap">Capacidad (lugares)</label>
           <input id="ajCap" type="number" min="1" step="1" inputmode="numeric">
+          </details>
           <button class="btn" type="button" id="ajSend">Enviar al teléfono</button>
           <button class="btn ghost" type="button" id="ajCancel" hidden>Cancelar el envío pendiente</button>
           <p class="msg" id="ajMsg" role="status"></p>
           <p class="note">No se pueden cambiar desde aquí las claves, los cajeros, la impresora ni Mercado Pago: eso se hace en el teléfono.</p>
         </div>
       </div>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <h2>Tipos más frecuentes</h2>
+      <div id="types"></div>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <h2 id="hoursTitle">Horas de mayor ocupación</h2>
+      <div class="cols" id="hours" role="img" aria-label="Ocupación por hora"></div>
+      <div class="axis" id="hoursAxis"></div>
+      <p class="note" id="hoursNote"></p>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <h2>Comparación entre días</h2>
+      <div class="cols" id="daysChart" role="img" aria-label="Recaudado por día"></div>
+      <div class="axis" id="daysAxis"></div>
+      <p class="note" id="daysNote"></p>
+    </section>
+
+    <section class="card" style="margin-top:14px" id="penSec">
+      <h2 id="penTitle">Pensiones mensuales</h2>
+      <p class="note" style="margin-top:0">Va aparte: no se suma a lo recaudado de vehículos y baño.</p>
+      <div class="grid">
+        <div class="kpi money"><span id="penLbl">Cobrado hoy</span><b id="penMoney">$0</b></div>
+        <div class="kpi"><b id="penN">0</b><span>Mensualidades cobradas</span></div>
+        <div class="kpi"><b id="penOk">–</b><span>Vigentes</span></div>
+        <div class="kpi"><b id="penVe">–</b><span>Vencidas o sin pago</span></div>
+      </div>
+      <div class="cols" id="penChart" role="img" aria-label="Pensiones cobradas por día" style="margin-top:12px"></div>
+      <div class="axis" id="penAxis"></div>
+      <p class="note" id="penNote"></p>
+      <div class="chead" id="penListT" style="margin-top:14px">Pensionados</div>
+      <div id="penList"></div>
+    </section>
+
+    <section class="card" style="margin-top:14px" id="cutSec">
+      <h2>Cortes</h2>
+      <p class="note" id="cutsNote" style="margin-top:0">Los últimos 30 cortes. Toca uno para ver el reporte; los extendidos traen el detalle de cada vehículo.</p>
+      <div class="links" style="margin:0 0 12px">
+        <button class="btn" type="button" id="cutXlsx">Respaldar cortes en Excel</button>
+        <button class="btn ghost" type="button" id="cutShare" hidden>Compartir o guardar en Drive…</button>
+      </div>
+      <p class="note" id="cutArch" style="margin-top:0"></p>
+      <p class="msg" id="cutMsg" role="status" style="margin:0 0 10px"></p>
+      <div id="cutsList"></div>
+    </section>
+
+
+
+    <section class="card" style="margin-top:14px" id="actCard">
+      <h2>Actualizar la app del teléfono</h2>
+      <p class="note" style="margin-top:0">Pide que el teléfono instale la versión más nueva de PD Park. Mientras no se actualice, el cajero no puede dar entradas nuevas (las salidas sí se cobran). Android siempre pide tocar «Instalar». Desde PD Park Pro 1.245.</p>
+      <button class="btn" type="button" id="actForce">Pedir actualización obligatoria</button>
+      <p class="msg" id="actMsg" role="status"></p>
     </section>
 
     <section class="card" style="margin-top:14px" id="bkCard">
@@ -530,7 +550,9 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
   function start(){stop();running=true;if(document.hidden)return;fetchNow();fetchCuts();timer=setInterval(fetchNow,EVERY);tick=setInterval(age,1000);cutsTimer=setInterval(fetchCuts,60000)}
   function stop(){clearInterval(timer);clearInterval(tick);clearInterval(cutsTimer);timer=tick=cutsTimer=null}
 
-  function showBoard(){$('login').hidden=true;$('board').hidden=false}
+  function showBoard(){$('login').hidden=true;$('board').hidden=false;setTimeout(admAuto,0)}
+  // Eventos, pases y ajustes se ven directo en la página (sin botón «Abrir»)
+  function admAuto(){try{$('evOpen').hidden=true;$('evBox').hidden=false;$('ajOpen').hidden=true;$('ajBox').hidden=false;evSay('');ajLoad().then(evAfter)}catch(e){}}
   function showLogin(msg){stop();running=false;$('board').hidden=true;$('login').hidden=false;var c=ls();
     if(!c.url&&DEF_URL&&DEF_KEY){c.url=DEF_URL;c.key=DEF_KEY}
     var pre=!!(c.url&&c.key)&&!advOpen;$('advFields').hidden=pre;$('advDev').hidden=pre;$('preNote').hidden=!pre;$('advBtn').hidden=!pre;
@@ -848,6 +870,21 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
   }
   try{$('evNew').onclick=function(){evForm(null)};$('evCancel').onclick=evFormClose;$('evSave').onclick=evSave;$('evCobro').onchange=evPayUI;
   $('cxNew').onclick=cxOpen;$('cxCancel').onclick=cxClose;$('cxGo').onclick=cxGo;
+  // Actualización obligatoria: se manda la versión publicada como mínima; el teléfono no deja dar entradas hasta instalarla
+  $('actForce').onclick=function(){
+    var m=$('actMsg'),btn=this;function say(t,bad){m.textContent=t;m.className='msg'+(bad?' bad':'')}
+    if(demo){say('Es un ejemplo: no se envió nada al teléfono.');return}
+    btn.disabled=true;say('Revisando la versión publicada…');
+    fx('app/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(v){
+      var code=Math.floor(Number(v&&v.code));if(!(code>0))throw {code:0};
+      if(!confirm('¿Pedir que el teléfono «'+ajDev()+'» instale la versión '+(v.version||'1.'+code)+'?\n\nHasta que la instale, el cajero solo podrá cobrar salidas.'))throw {cancel:1};
+      return ajLoad(true).then(function(){
+        var r=aj.row,prev=r&&r.estado==='pendiente'&&r.nuevo&&typeof r.nuevo==='object'?r.nuevo:{},n=Object.assign({},prev,{_act:code,_ob:true});
+        return ajReq('POST','?on_conflict=user_id,device',{device:ajDev(),nuevo:n,ver:((r&&r.ver)||0)+1,estado:'pendiente',updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal')
+          .then(function(){say('Listo. En unos minutos el teléfono mostrará la pantalla para instalar la versión '+(v.version||'1.'+code)+'.')});
+      });
+    }).catch(function(x){if(x&&x.cancel){say('');return}say(x&&x.code===0?'No se pudo leer la versión publicada.':ajErr(x),true)}).then(function(){btn.disabled=false});
+  };
   $('evOpen').onclick=function(){$('evOpen').hidden=true;$('evBox').hidden=false;evSay('');ajLoad().then(evAfter)};
   $('evDlgClose').onclick=function(){$('evDlg').hidden=true;evDraw()};
   $('pgGo').onclick=function(){var e=evCur;if(!e)return;var n=parseInt($('pgN').value,10),m=$('pgMsg');
@@ -900,7 +937,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     return ajReq('GET','?select=actual,actual_at,nuevo,ver,estado,visto_at,updated_at&device=eq.'+encodeURIComponent(ajDev())+'&limit=1').then(function(rows){
       var r=rows&&rows[0];aj.row=r||null;
       if(!r||!r.actual){$('ajForm').hidden=true;$('ajState').className='ajstate wait';
-        $('ajState').textContent='El teléfono «'+ajDev()+'» todavía no ha enviado sus ajustes. En el teléfono: PD Park Pro, Ajustes › Respaldo en la nube conectado y «Recibir ajustes del administrador» marcado. Después abre la app y espera unos minutos.';return}
+        $('ajState').textContent='El teléfono «'+ajDev()+'» todavía no ha enviado sus ajustes. En el teléfono: PD Park Pro con la nube conectada (Ajustes › Respaldos › Cuenta de la nube). Después abre la app y espera unos minutos.';return}
       aj.base=r.actual;aj.norm=ajNorm(r.actual);aj.logo=undefined;
       // si hay cambios esperando, el formulario los muestra para seguir editándolos
       var view=JSON.parse(JSON.stringify(r.actual));
