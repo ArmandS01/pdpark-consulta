@@ -101,7 +101,8 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
 .evbig .btn b{font-size:16px}.evbig .btn small{font-weight:500;font-size:13px;line-height:1.3;opacity:.85}
 .evmas{margin-top:10px}.evmas summary{cursor:pointer;font-weight:700;color:var(--brand)}
 #evBox .evform input,#evBox .evform select{width:100%}
-#evBox select,#evDlg select{min-height:44px;font-size:16px}
+#evBox select,#evDlg select,#actApp{min-height:44px;font-size:16px}
+#actApp{width:100%;margin-bottom:4px}
 #evDlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:16px}#evDlg[hidden]{display:none}
 #evDlg .in{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;padding:16px}
 .pcard{border:2px dashed #999;border-radius:12px;padding:12px;text-align:center;background:#fff;color:#111;margin:8px auto;max-width:300px}.pcard img{width:100%;max-width:260px;display:block;margin:6px auto}
@@ -325,7 +326,10 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
 
     <section class="card" style="margin-top:14px" id="actCard">
       <h2>Actualizar la app del teléfono</h2>
-      <p class="note" style="margin-top:0">Pide que el teléfono instale la versión más nueva de PD Park. Mientras no se actualice, el cajero no puede dar entradas nuevas (las salidas sí se cobran). Android siempre pide tocar «Instalar». Desde PD Park Pro 1.245.</p>
+      <p class="note" style="margin-top:0">Pide que el teléfono instale la versión más nueva de PD Park. Mientras no se actualice, el cajero no puede dar entradas nuevas (las salidas sí se cobran). Android siempre pide tocar «Instalar». Desde PD Park Pro 1.245 y PD Park Plus plus-25.</p>
+      <label for="actApp">App del teléfono</label>
+      <select id="actApp"><option value="pro">PD Park Pro</option><option value="plus">PD Park Plus</option></select>
+      <p class="note">Si eliges la app equivocada no pasa nada: el teléfono ignora la orden.</p>
       <button class="btn" type="button" id="actForce">Pedir actualización obligatoria</button>
       <p class="msg" id="actMsg" role="status"></p>
     </section>
@@ -871,17 +875,21 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
   try{$('evNew').onclick=function(){evForm(null)};$('evCancel').onclick=evFormClose;$('evSave').onclick=evSave;$('evCobro').onchange=evPayUI;
   $('cxNew').onclick=cxOpen;$('cxCancel').onclick=cxClose;$('cxGo').onclick=cxGo;
   // Actualización obligatoria: se manda la versión publicada como mínima; el teléfono no deja dar entradas hasta instalarla
+  $('actApp').onchange=function(){$('actMsg').textContent='';$('actMsg').className='msg'};
   $('actForce').onclick=function(){
     var m=$('actMsg'),btn=this;function say(t,bad){m.textContent=t;m.className='msg'+(bad?' bad':'')}
     if(demo){say('Es un ejemplo: no se envió nada al teléfono.');return}
     btn.disabled=true;say('Revisando la versión publicada…');
-    fx('app/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(v){
+    // Pro: la versión es un número (1.N). Plus: se manda «plus-N», que es lo único que acepta PD Park Plus.
+    var plus=$('actApp').value==='plus',app=plus?'PD Park Plus':'PD Park Pro';
+    fx((plus?'app/plus/':'app/')+'version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(v){
       var code=Math.floor(Number(v&&v.code));if(!(code>0))throw {code:0};
-      if(!confirm('¿Pedir que el teléfono «'+ajDev()+'» instale la versión '+(v.version||'1.'+code)+'?\n\nHasta que la instale, el cajero solo podrá cobrar salidas.'))throw {cancel:1};
+      if(plus){if(!/^plus-\d{1,7}$/.test(v&&v.version||''))throw {code:0};code=v.version}
+      if(!confirm('¿Pedir que el teléfono «'+ajDev()+'» instale '+app+' '+(v.version||'1.'+code)+'?\n\nHasta que la instale, el cajero solo podrá cobrar salidas.'))throw {cancel:1};
       return ajLoad(true).then(function(){
         var r=aj.row,prev=r&&r.estado==='pendiente'&&r.nuevo&&typeof r.nuevo==='object'?r.nuevo:{},n=Object.assign({},prev,{_act:code,_ob:true});
         return ajReq('POST','?on_conflict=user_id,device',{device:ajDev(),nuevo:n,ver:((r&&r.ver)||0)+1,estado:'pendiente',updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal')
-          .then(function(){say('Listo. En unos minutos el teléfono mostrará la pantalla para instalar la versión '+(v.version||'1.'+code)+'.')});
+          .then(function(){say('Listo. En unos minutos el teléfono mostrará la pantalla para instalar '+app+' '+(v.version||'1.'+code)+'.')});
       });
     }).catch(function(x){if(x&&x.cancel){say('');return}say(x&&x.code===0?'No se pudo leer la versión publicada.':ajErr(x),true)}).then(function(){btn.disabled=false});
   };
