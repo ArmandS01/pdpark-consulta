@@ -240,6 +240,8 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
             <select id="evCobro"><option value="entrada">Precio fijo, al entrar</option><option value="salida">Precio fijo, al salir</option><option value="hora">Por hora, al salir</option></select>
             <label for="evPrice" id="evPriceL">Precio ($)</label>
             <input id="evPrice" type="number" min="0" step="1" inputmode="decimal">
+            <label for="evEnt">¿Cómo da el boleto el cajero?</label>
+            <select id="evEnt"><option value="rap">Rápido: un toque y sale</option><option value="foto">Con foto: un toque y la foto</option><option value="placa">Normal: placa o foto</option></select>
             <details class="evmas"><summary>Más opciones</summary>
               <label for="evCap">Cupo de entradas</label>
               <input id="evCap" type="number" min="1" step="1" inputmode="numeric" placeholder="Sin límite">
@@ -247,8 +249,6 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
               <input id="evNote" type="text" maxlength="200" placeholder="Ej.: Entrada por la puerta 2">
               <label class="ajchk"><input type="checkbox" id="evShow" checked>Que el cajero lo vea en el botón Eventos</label>
               <p class="note" style="margin:2px 0 0">Si lo quitas, solo entra quien traiga el QR o un pase.</p>
-              <label for="evEnt">¿Cómo da el boleto el cajero?</label>
-              <select id="evEnt"><option value="rap">Rápido: un toque y sale</option><option value="foto">Con foto: un toque y la foto</option><option value="placa">Normal: placa o foto</option></select>
             </details>
             <p class="msg" id="evMsg" role="status"></p>
             <button class="btn" type="button" id="evSave">Guardar y enviar al teléfono</button>
