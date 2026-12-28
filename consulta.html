@@ -255,8 +255,6 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
             <button class="btn ghost" type="button" id="evCancel">Cancelar</button>
           </div>
           <div id="ajEvs"></div>
-          <label class="ajchk"><input type="checkbox" class="obChk" id="obEv" checked>Obligatorio: se aplica sin que el cajero pueda rechazarlo</label>
-          <p class="note" style="margin:2px 0 0">El teléfono avisa qué cambió. Si lo quitas, el cajero decide si lo acepta. Desde PD Park Pro 1.243.</p>
 
           <p class="msg" id="evSay" role="status"></p>
         </div>
@@ -265,7 +263,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
 
     <section class="card" style="margin-top:14px" id="ajCard">
       <h2>Ajustes del estacionamiento</h2>
-      <p class="note" style="margin-top:0">Cambia los textos del boleto, el logo, las tarifas, el baño y la capacidad del teléfono del estacionamiento (los eventos y cortesías están en su propia sección, arriba). Los cambios llegan al teléfono en unos minutos y el cajero los aplica al pulsar «Aceptar». Solo en PD Park Pro.</p>
+      <p class="note" style="margin-top:0">Cambia los textos del boleto, el logo, las tarifas, el baño y la capacidad del teléfono del estacionamiento (los eventos y cortesías están en su propia sección, arriba). Los cambios llegan al teléfono en unos minutos y se aplican solos; el teléfono avisa qué cambió. Solo en PD Park Pro.</p>
       <button class="btn" type="button" id="ajOpen">Cambiar ajustes</button>
       <div id="ajBox" hidden>
         <p class="msg" id="ajState" role="status"></p>
@@ -304,8 +302,6 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
           <div class="ajsec">General</div>
           <label for="ajCap">Capacidad (lugares)</label>
           <input id="ajCap" type="number" min="1" step="1" inputmode="numeric">
-          <label class="ajchk"><input type="checkbox" class="obChk" id="obAj" checked>Obligatorio: se aplica sin que el cajero pueda rechazarlo</label>
-          <p class="note" style="margin:2px 0 0">El teléfono avisa qué cambió. Si lo quitas, el cajero decide si lo acepta. Desde PD Park Pro 1.243.</p>
           <button class="btn" type="button" id="ajSend">Enviar al teléfono</button>
           <button class="btn ghost" type="button" id="ajCancel" hidden>Cancelar el envío pendiente</button>
           <p class="msg" id="ajMsg" role="status"></p>
@@ -646,7 +642,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
   $('cutShare').onclick=function(){cutMake().then(function(f){return navigator.share({files:[new File([f.blob],f.name,{type:f.blob.type})],title:f.name}).then(function(){cutSay('Listo.')})},function(){}).catch(function(e){if(e&&e.name==='AbortError')cutSay('')})};
   /* ---------- ajustes del administrador (versión Pro) ---------- */
   // El teléfono sube los ajustes que tiene (actual). Aquí se proponen cambios (nuevo): solo se envían los campos
-  // que cambiaste y el teléfono los aplica cuando el cajero pulsa «Aceptar». No viajan claves, cajeros ni la impresora.
+  // que cambiaste y el teléfono los aplica solo y avisa qué cambió. No viajan claves, cajeros ni la impresora.
   var aj={row:null,base:null,norm:null,logo:undefined};
   var AJ_DEMO={name:'ESTACIONAMIENTO CENTRO',note:'Se cobra por hora o fracción.',noteDay:'Válido hasta el cierre del día.',xnote:'Gracias por su visita.',paper:'58',logoPct:100,tol:10,lostOn:true,lostFee:150,bathOn:true,bathName:'Baño',bathPrice:7,capacity:60,
     types:[{id:'auto',name:'Auto',rate:20,day:80,on:true},{id:'moto',name:'Moto',rate:10,day:40,on:true},{id:'t2',name:'Camioneta',esc:true,steps:[30,25,20],rate:30,day:120,on:false}],
@@ -764,7 +760,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     .then(function(){return ajLoad(true).then(function(){evAfter();evSay(okTxt+' '+obTxt());return true})})
     .catch(function(x){evSay(ajErr(x),true);evDraw();return false});
   }
-  function obOn(){try{return localStorage.getItem('pdpark:ob')!=='0'}catch(x){return true}}
+  function obOn(){return true}
   function obNuevo(o){if(obOn())o._ob=true;return o}
   function obTxt(){return obOn()?'Enviado: el teléfono lo aplica solo en unos minutos.':'Enviado: el cajero lo acepta en el teléfono en unos minutos.'}
   function evAfter(){var ok=!!aj.norm;$('evMain').hidden=!ok;var st=$('ajState');$('evState').textContent=st.textContent;$('evState').className=st.className;if(ok&&!(aj.row&&aj.row.estado==='pendiente'))$('evState').textContent='';$('evState').hidden=!$('evState').textContent}
@@ -851,7 +847,6 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
     if(pl.length>60)box.appendChild(el('p','note','Se muestran los 60 más nuevos.'));
   }
   try{$('evNew').onclick=function(){evForm(null)};$('evCancel').onclick=evFormClose;$('evSave').onclick=evSave;$('evCobro').onchange=evPayUI;
-  Array.prototype.forEach.call(document.querySelectorAll('.obChk'),function(c){c.checked=obOn();c.onchange=function(){try{localStorage.setItem('pdpark:ob',c.checked?'1':'0')}catch(x){}Array.prototype.forEach.call(document.querySelectorAll('.obChk'),function(d){d.checked=c.checked})}});
   $('cxNew').onclick=cxOpen;$('cxCancel').onclick=cxClose;$('cxGo').onclick=cxGo;
   $('evOpen').onclick=function(){$('evOpen').hidden=true;$('evBox').hidden=false;evSay('');ajLoad().then(evAfter)};
   $('evDlgClose').onclick=function(){$('evDlg').hidden=true;evDraw()};
