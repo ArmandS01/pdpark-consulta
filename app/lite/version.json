@@ -1,9 +1,9 @@
 {
- "code": 253,
- "version": "1.253",
+ "code": 255,
+ "version": "1.255",
  "fecha": "2026-12-29",
- "nota": "Gastos en la caja (se restan en el corte), íconos nuevos de tipos de vehículo y respaldo en Documentos cada 3 horas.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/lite/pd-park-lite.apk?v=253",
+ "nota": "Antes de actualizar, la app hace un respaldo forzado (copia en el teléfono y archivo en Documentos › PD-Park). Botón de gastos más claro y tipos de vehículo que ya no se salen del botón.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/lite/pd-park-lite.apk?v=255",
  "bytes": 3464581,
- "sha256": "f8562e555f5816b9ba16e7e1869040b0543dd02235d1d19092dcfddedc29f5ea"
+ "sha256": "118c03ef5e8c39fdb6fd589f7ed37fe0eebfa7d4ce1c02f5cfad95f662834fcd"
 }
