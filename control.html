@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PD Park Control</title><meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;600;700&display=swap">
+<style>
+/* Página de control de PD Park Plus y Plus Malla: el resumen del día, los avisos y cada teléfono con su caja.
+   Usa la misma cuenta de la nube que la página de consulta (se entra una sola vez para las dos). */
+:root{
+  --bg:#f3f4f1;--surface:#ffffff;--ink:#16201b;--muted:#5d6a63;--line:#dde2dc;
+  --brand:#0a7d3f;--brand-soft:#d9efe1;--amber:#f2b705;--bad:#c4321f;--bar:#b9c9bf;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --num:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1512;--surface:#18201c;--ink:#eaf1ec;--muted:#92a39a;--line:#26322c;
+  --brand:#2fc072;--brand-soft:#1b3a29;--amber:#f2b705;--bad:#ff7a66;--bar:#34453c;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1512;--surface:#18201c;--ink:#eaf1ec;--muted:#92a39a;--line:#26322c;
+  --brand:#2fc072;--brand-soft:#1b3a29;--amber:#f2b705;--bad:#ff7a66;--bar:#34453c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 var(--font);margin:0;
+  padding-block:14px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font:700 22px/1.1 var(--font);margin:0}
+h2{font:700 13px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}.live.ok .dot{background:var(--brand);box-shadow:0 0 0 0 var(--brand);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.live.ok .dot{animation:none}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;min-height:44px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font:600 15px var(--font);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+:root[data-theme="dark"] .tabs button[aria-pressed="true"]{color:#06210f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tabs button[aria-pressed="true"]{color:#06210f}}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.big{font:700 64px/0.9 var(--num);font-variant-numeric:tabular-nums}
+.big small{font:600 14px var(--font);color:var(--muted);margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi b{display:block;font:700 30px/1 var(--num);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi.money{grid-column:1/-1;background:var(--brand-soft);border-color:transparent}
+.kpi.money b{font-size:46px;color:var(--brand)}
+.delta{font-size:13px;color:var(--muted);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--brand-soft);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(70px,28%) 1fr auto;gap:8px;align-items:center;margin:7px 0;font-size:14px}
+.track{height:12px;background:var(--bar);border-radius:6px;overflow:hidden}.fill{height:100%;background:var(--brand);border-radius:6px}
+.row b{font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:2px;height:120px}
+.col{flex:1;min-width:0;background:var(--bar);border-radius:3px 3px 0 0;min-height:2px}
+.col.hi{background:var(--brand)}.col.today{background:var(--amber)}
+.axis{display:flex;gap:2px;margin-top:4px;font-size:11px;color:var(--muted)}.axis span{flex:1;text-align:center;min-width:0}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+/* Teléfonos y caja (PD Park Plus y Plus Malla, varios teléfonos) */
+.redTot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.redTot b{font:700 40px/1 var(--num);color:var(--brand);font-variant-numeric:tabular-nums}.redTot span{font-size:13px;color:var(--muted)}
+.redAv{border-left:4px solid var(--amber);border-radius:8px;padding:7px 10px;margin-top:8px;background:var(--bg);font-size:14px}.redAv.mal{border-left-color:var(--bad)}.redAv small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.redPh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.redPh .st{width:12px;height:12px;border-radius:50%;background:var(--bad)}.redPh .st.ok{background:var(--brand)}.redPh .st.av{background:var(--amber)}
+.redPh .nm{font-weight:700;overflow-wrap:anywhere}.redPh .nm i{font-style:normal;display:inline-block;min-width:24px;text-align:center;border-radius:6px;background:var(--brand-soft);margin-right:6px;padding:0 4px}
+.redPh .sub{grid-column:2;font-size:12px;color:var(--muted)}.redPh .cj{text-align:right;font:700 18px/1.1 var(--num);font-variant-numeric:tabular-nums}.redPh .cj small{display:block;font:500 11px var(--font);color:var(--muted)}
+form{display:flex;flex-direction:column;gap:6px}
+label{font-size:13px;font-weight:600;color:var(--muted);margin-top:6px}
+input{font:16px var(--font);min-height:46px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.btn{min-height:48px;border:0;border-radius:12px;background:var(--brand);color:#fff;font:700 16px var(--font);cursor:pointer;margin-top:10px}
+:root[data-theme="dark"] .btn{color:#06210f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#06210f}}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+:root[data-theme="dark"] .btn.ghost{color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.ghost{color:var(--ink)}}
+.msg{font-size:14px;margin:8px 0 0}.msg.bad{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chip{background:var(--brand-soft);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
+.kpi.money .delta{font-size:13px;color:var(--muted);margin-top:4px}
+.ok0{border-left:4px solid var(--brand);border-radius:8px;padding:7px 10px;margin-top:8px;background:var(--bg);font-size:14px}
+.nav{display:flex;gap:8px}.nav a{flex:1;text-align:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;color:inherit;font-weight:600;font-size:14px}
+</style>
+</head><body>
+<div class="wrap">
+  <div class="top"><h1 id="title">PD Park Control</h1><span class="live" id="live"><i class="dot"></i><span id="liveTxt">Sin conexión</span></span></div>
+
+  <section class="card" id="login" hidden>
+    <h2>Entrar a la página de control</h2>
+    <p class="note" id="noCta" hidden>Primero conecta tu estacionamiento en la <a href="consulta.html">página de consulta</a>; después esta página abre sola con la misma cuenta.</p>
+    <form id="loginForm" autocomplete="off">
+      <div id="loginCampos">
+      <label for="fMail">Correo de la cuenta</label>
+      <input id="fMail" type="email" autocapitalize="off" required>
+      <label for="fPass">Contraseña</label>
+      <input id="fPass" type="password" required>
+      <button class="btn" type="submit">Entrar</button>
+      </div>
+      <button class="btn ghost" type="button" id="demoBtn">Ver un ejemplo</button>
+      <p class="msg" id="loginMsg" role="status"></p>
+    </form>
+  </section>
+
+  <div id="board" hidden>
+    <section class="card">
+      <h2>Hoy, todos los teléfonos</h2>
+      <div class="grid g2">
+        <div class="kpi money"><span>Recaudado hoy (vehículos + baño)</span><b id="money">$0</b></div>
+        <div class="kpi"><b id="inside">0</b><span>Vehículos dentro</span></div>
+        <div class="kpi"><b id="veh">$0</b><span>Vehículos</span></div>
+        <div class="kpi"><b id="bat">$0</b><span>Baño</span></div>
+        <div class="kpi"><b id="ent">0</b><span>Entradas</span></div>
+        <div class="kpi"><b id="sal">0</b><span>Salidas</span></div>
+      </div>
+      <div class="chips" id="insideTypes"></div>
+    </section>
+
+    <section class="card" style="margin-top:14px" id="redCard">
+      <h2>Teléfonos y caja</h2>
+      <div class="redTot" id="redTot"></div>
+      <div id="redAvs"></div>
+      <div id="redList"></div>
+      <p class="note" id="redAt"></p>
+    </section>
+    <section class="card" style="margin-top:14px" id="sinRed" hidden>
+      <h2>Teléfonos y caja</h2>
+      <p class="note" style="margin-top:0">Todavía no llegan datos de los teléfonos. Esta página es para <b>PD Park Plus</b> y <b>Plus Malla</b> con varios teléfonos: el teléfono principal, con la nube conectada y la versión plus-26 o malla-8 o más nueva, manda cada 2 minutos quién está conectado y la caja de cada uno.</p>
+    </section>
+
+    <div class="nav" style="margin-top:14px"><a href="consulta.html">Página de consulta</a><a href="#" id="salir">Salir</a></div>
+  </div>
+</div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},CK='pdpark:consulta',data=null,demo=false,timer=null,tick=null,lastOk=0,busy=false;
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+  function ls(){try{return JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){return {}}}
+  function lsSet(o){try{localStorage.setItem(CK,JSON.stringify(o))}catch(e){}}
+  var money=function(n){return '$'+(Math.round((n||0)*100)/100).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2})};
+  function base(c){return String(c.url||'').replace(/\/+$/,'')}
+  function okUrl(u){return /^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/i.test(String(u||'').trim())}
+  function fx(url,opt){var ac=new AbortController(),t=setTimeout(function(){ac.abort()},15000);opt.signal=ac.signal;return fetch(url,opt).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e})}
+  function auth(c,body,grant){if(!okUrl(c.url))return Promise.reject({code:0,url:1});return fx(base(c)+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{'Content-Type':'application/json',apikey:c.key},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw {code:r.status};return j},function(){throw {code:r.status}})})}
+  function token(c){
+    if(c.at&&c.exp&&Date.now()<c.exp-60000)return Promise.resolve(c.at);
+    if(!c.rt)return Promise.reject({code:401});
+    return auth(c,{refresh_token:c.rt},'refresh_token').then(function(j){c.at=j.access_token;c.rt=j.refresh_token;c.exp=Date.now()+(j.expires_in||3600)*1000;lsSet(c);return c.at});
+  }
+  // ---- Teléfonos y caja: lo sube el teléfono principal de PD Park Plus cada 2 min (live_stats, «#red») ----
+  var redData=null,redTimer=null;
+  function redHace(ms){var s=Math.max(0,Math.round(ms/1000));return s<60?s+' s':s<3600?Math.round(s/60)+' min':s<172800?Math.round(s/3600)+' h':Math.round(s/86400)+' días'}
+  function fetchRed(){
+    var c=ls();if(demo||!c.rt)return Promise.resolve();
+    return token(c).then(function(tk){
+      return fx(base(c)+'/rest/v1/live_stats?select=data&device=eq.'+encodeURIComponent((c.dev||'principal')+'#red')+'&limit=1',{headers:{apikey:c.key,Authorization:'Bearer '+tk}});
+    }).then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(rows){
+      redData=rows&&rows.length&&rows[0].data&&rows[0].data.v?rows[0].data:null;renderRed();
+    }).catch(function(){renderRed()});
+  }
+  function renderRed(){
+    var d=redData,card=$('redCard');card.hidden=!d;$('sinRed').hidden=!!d;if(!d)return;
+    var now=Date.now(),viejo=now-d.at,ph=[],tot=0,gs=0,on=0;
+    // el principal: está bien si mandó datos hace menos de 5 min
+    var p=d.prin||{};ph.push({l:p.l||'A',n:p.n||'Teléfono principal',rol:'Principal',k:viejo<5*60000?'ok':viejo<15*60000?'av':'mal',h:viejo,app:p.app,caja:+p.caja||0,caj:p.caj,g:+p.g||0});
+    (d.cas||[]).forEach(function(c){var h=c.visto?d.at-c.visto:-1;ph.push({l:c.l,n:c.n||'Caseta '+c.l,rol:'Caseta'+(c.via==='bt'?' · Bluetooth':c.via==='wifi'?' · Wi-Fi':c.via==='puente'?' · a través de la caseta '+String(c.ru||'').split('').join(' y '):''),k:h<0?'mal':h<60000&&viejo<5*60000?'ok':h<10*60000?'av':'mal',h:h<0?-1:h+viejo,app:c.app,caja:+c.caja||0,caj:c.caj,g:+c.g||0})});
+    ph.forEach(function(x){tot+=x.caja;gs+=x.g;if(x.k==='ok')on++});
+    var t=$('redTot');t.innerHTML='';t.appendChild(el('b','',money(tot)));t.appendChild(el('span','','efectivo en todas las cajas · '+on+' de '+ph.length+' teléfonos en línea'+(gs?' · gastos ya restados: '+money(gs):'')));
+    var av=$('redAvs');av.innerHTML='';var avs=(d.av||[]).slice();
+    if(viejo>6*60000)avs.unshift({mal:1,t:'El teléfono principal no manda datos desde hace '+redHace(viejo),d:'Revisa que tenga la app abierta, internet y la nube conectada.'});
+    avs.forEach(function(a){var e=el('div','redAv'+(a.mal?' mal':''),a.t);if(a.d)e.appendChild(el('small','',a.d));av.appendChild(e)});
+    var L=$('redList');L.innerHTML='';
+    ph.forEach(function(x){var r=el('div','redPh');r.appendChild(el('span','st '+x.k));
+      var nm=el('div','nm');nm.appendChild(el('i','',x.l));nm.appendChild(document.createTextNode(x.n));r.appendChild(nm);
+      var cj=el('div','cj',money(x.caja));cj.appendChild(el('small','',x.g?'gastos '+money(x.g):'en caja'));r.appendChild(cj);
+      var est=x.h<0?'nunca se ha conectado':x.k==='ok'?'en línea':'conectado hace '+redHace(x.h);
+      r.appendChild(el('div','sub',x.rol+' · '+est+(x.caj?' · Cajero: '+x.caj:'')+(x.app?' · '+String(x.app).replace(/-/g,'\u2011'):'')));L.appendChild(r)});
+    $('redAt').textContent='Actualizado por el teléfono principal hace '+redHace(viejo)+'. La caja es el efectivo cobrado en cada teléfono desde su último corte, ya restados sus gastos.';
+  }
+  function demoRed(){var n=Date.now();return {v:1,at:n-40000,name:'Estacionamiento ejemplo',cap:60,dentro:34,
+    prin:{l:'A',n:'Entrada principal',app:'plus-26',caja:2350,caj:'Ana',g:120,pr:1},
+    cas:[{l:'B',n:'Salida norte',visto:n-50000,via:'wifi',app:'plus-26',caja:1780,caj:'Luis',g:0,pr:1},{l:'C',n:'Salida sur',visto:n-23*60000,via:'bt',app:'plus-24',caja:640,caj:'Marta',g:50,pr:0}],
+    av:[{mal:1,t:'La caseta C «Salida sur» no se conecta desde hace 23 min',d:'Lo que cobra se guarda en ese teléfono y llega al principal cuando se vuelva a conectar.'},{t:'La caseta C «Salida sur» tiene una versión vieja (plus-24); el principal tiene plus-26'},{t:'La caseta C «Salida sur» no tiene impresora configurada'}]}}
+
+  // Resumen del día: lo mismo que «Hoy» en la página de consulta (el principal ya junta los cobros de todos los teléfonos)
+  function render(){
+    if(!data)return;var d=(data.days||[])[ (data.days||[]).length-1 ]||{};
+    if(data.name)$('title').textContent=data.name;
+    $('money').textContent=money((+d.veh||0)+(+d.bat||0));$('veh').textContent=money(+d.veh||0);$('bat').textContent=money(+d.bat||0);
+    $('inside').textContent=String(+data.inside||0);$('ent').textContent=String(+d.ent||0);$('sal').textContent=String(+d.sal||0);
+    var ch=$('insideTypes');ch.innerHTML='';Object.keys(data.insideTypes||{}).forEach(function(k){ch.appendChild(el('span','chip',k+' '+data.insideTypes[k]))});
+  }
+  function fetchNow(){
+    var c=ls();if(demo||!c.rt||busy)return Promise.resolve();busy=true;
+    return token(c).then(function(tk){
+      return fx(base(c)+'/rest/v1/live_stats?select=data,updated_at&device=eq.'+encodeURIComponent(c.dev||'principal')+'&limit=1',{headers:{apikey:c.key,Authorization:'Bearer '+tk}});
+    }).then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(rows){
+      busy=false;lastOk=Date.now();
+      if(!rows||!rows.length){setLive(false,'Sin datos todavía');return}
+      data=rows[0].data;data.at=data.at||new Date(rows[0].updated_at).getTime();render();age();
+    }).catch(function(e){busy=false;if(e&&(e.code===400||e.code===401||e.code===403))showLogin('La sesión caducó. Vuelve a entrar.');else setLive(false,'Sin conexión')});
+  }
+  function setLive(ok,txt){$('live').className='live'+(ok?' ok':'');$('liveTxt').textContent=txt}
+  function age(){if(demo){setLive(true,'Ejemplo');return}var at=redData?redData.at:data?data.at:0;if(!at)return;var s=Math.max(0,Math.round((Date.now()-at)/1000));
+    var stale=Date.now()-lastOk>50000;setLive(!stale&&s<600,stale?'Sin conexión':'En vivo · hace '+redHace(s*1000));if(redData)renderRed()}
+  // Se piden datos cada 20 s y solo mientras la página está a la vista
+  function start(){stop();if(document.hidden)return;fetchNow();fetchRed();timer=setInterval(function(){fetchNow();fetchRed()},20000);tick=setInterval(age,15000)}
+  function stop(){clearInterval(timer);clearInterval(tick);timer=tick=null}
+  function showBoard(){$('login').hidden=true;$('board').hidden=false}
+  function showLogin(msg){stop();$('board').hidden=true;$('login').hidden=false;var c=ls(),hay=okUrl(c.url)&&!!c.key;
+    $('noCta').hidden=hay;$('loginCampos').hidden=!hay;if(c.email)$('fMail').value=c.email;$('loginMsg').className='msg'+(msg?' bad':'');$('loginMsg').textContent=msg||''}
+  document.addEventListener('visibilitychange',function(){if(demo)return;if(document.hidden)stop();else if(ls().rt)start()});
+  $('loginForm').addEventListener('submit',function(e){
+    e.preventDefault();var c=ls(),m=$('loginMsg');c.email=$('fMail').value.trim();c.dev=c.dev||'principal';
+    if(!okUrl(c.url)){m.className='msg bad';m.textContent='Primero conecta tu estacionamiento en la página de consulta.';return}
+    m.className='msg';m.textContent='Entrando…';
+    auth(c,{email:c.email,password:$('fPass').value},'password').then(function(j){
+      c.at=j.access_token;c.rt=j.refresh_token;c.exp=Date.now()+(j.expires_in||3600)*1000;lsSet(c);$('fPass').value='';demo=false;showBoard();setLive(false,'Conectando…');start();
+    }).catch(function(er){m.className='msg bad';m.textContent=er&&er.code?'Correo o contraseña incorrectos.':'No hay conexión.'});
+  });
+  $('demoBtn').onclick=function(){demo=true;stop();var n=Date.now(),days=[];for(var i=0;i<30;i++)days.push({veh:0,bat:0,ent:0,sal:0});
+    days[29]={veh:6840,bat:420,ent:212,sal:178};data={name:'Estacionamiento ejemplo',at:n,days:days,inside:34,insideTypes:{Auto:27,Moto:5,Camioneta:2}};
+    redData=demoRed();showBoard();render();renderRed();age()};
+  $('salir').onclick=function(e){e.preventDefault();if(demo){demo=false;data=redData=null;showLogin('');return}if(!confirm('¿Salir de la página de control? También se sale de la página de consulta en este teléfono.'))return;var c=ls();delete c.at;delete c.rt;delete c.exp;lsSet(c);data=redData=null;showLogin('')};
+  if(ls().rt){showBoard();setLive(false,'Conectando…');start()}else showLogin('');
+})();
+</script>
+</body></html>
