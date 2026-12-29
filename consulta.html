@@ -54,13 +54,6 @@ h2{font:700 13px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;col
 .col.hi{background:var(--brand)}.col.today{background:var(--amber)}
 .axis{display:flex;gap:2px;margin-top:4px;font-size:11px;color:var(--muted)}.axis span{flex:1;text-align:center;min-width:0}
 .note{font-size:13px;color:var(--muted);margin:8px 0 0}
-/* Teléfonos y caja (PD Park Plus y Plus Malla, varios teléfonos) */
-.redTot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.redTot b{font:700 40px/1 var(--num);color:var(--brand);font-variant-numeric:tabular-nums}.redTot span{font-size:13px;color:var(--muted)}
-.redAv{border-left:4px solid var(--amber);border-radius:8px;padding:7px 10px;margin-top:8px;background:var(--bg);font-size:14px}.redAv.mal{border-left-color:var(--bad)}.redAv small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.redPh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
-.redPh .st{width:12px;height:12px;border-radius:50%;background:var(--bad)}.redPh .st.ok{background:var(--brand)}.redPh .st.av{background:var(--amber)}
-.redPh .nm{font-weight:700;overflow-wrap:anywhere}.redPh .nm i{font-style:normal;display:inline-block;min-width:24px;text-align:center;border-radius:6px;background:var(--brand-soft);margin-right:6px;padding:0 4px}
-.redPh .sub{grid-column:2;font-size:12px;color:var(--muted)}.redPh .cj{text-align:right;font:700 18px/1.1 var(--num);font-variant-numeric:tabular-nums}.redPh .cj small{display:block;font:500 11px var(--font);color:var(--muted)}
 form{display:flex;flex-direction:column;gap:6px}
 label{font-size:13px;font-weight:600;color:var(--muted);margin-top:6px}
 input{font:16px var(--font);min-height:46px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
@@ -172,16 +165,8 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
       <div class="kpi"><b id="sal">0</b><span>Salidas</span></div>
     </div>
 
-    <section class="card" style="margin-top:14px" id="redCard" hidden>
-      <h2>Teléfonos y caja</h2>
-      <div class="redTot" id="redTot"></div>
-      <div id="redAvs"></div>
-      <div id="redList"></div>
-      <p class="note" id="redAt"></p>
-    </section>
-
     <nav class="jump" aria-label="Ir a">
-      <a href="#redCard" id="redJump" hidden>Teléfonos y caja</a><a href="#evCard">Eventos y pases</a><a href="#ajCard">Ajustes</a><a href="#penSec">Pensiones</a><a href="#cutSec">Cortes</a><a href="#actCard">Actualizar app</a>
+      <a href="#evCard">Eventos y pases</a><a href="#ajCard">Ajustes</a><a href="#penSec">Pensiones</a><a href="#cutSec">Cortes</a><a href="#actCard">Actualizar app</a>
     </nav>
 
     <section class="card" style="margin-top:14px" id="evCard">
@@ -536,40 +521,6 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
       cutsData=rows&&rows.length&&rows[0].data?rows[0].data.cuts||[]:[];archAdd(cutsData);renderCuts();
     }).catch(function(){if(!cutsData){$('cutsList').innerHTML='';$('cutsList').appendChild(el('p','note','No se pudieron cargar los cortes. Se vuelve a intentar en un momento.'))}});
   }
-  // ---- Teléfonos y caja: lo sube el teléfono principal de PD Park Plus cada 2 min (live_stats, «#red») ----
-  var redData=null,redTimer=null;
-  function redHace(ms){var s=Math.max(0,Math.round(ms/1000));return s<60?s+' s':s<3600?Math.round(s/60)+' min':s<172800?Math.round(s/3600)+' h':Math.round(s/86400)+' días'}
-  function fetchRed(){
-    var c=ls();if(demo||!c.rt)return Promise.resolve();
-    return token(c).then(function(tk){
-      return fx(base(c)+'/rest/v1/live_stats?select=data&device=eq.'+encodeURIComponent((c.dev||'principal')+'#red')+'&limit=1',{headers:{apikey:c.key,Authorization:'Bearer '+tk}});
-    }).then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(rows){
-      redData=rows&&rows.length&&rows[0].data&&rows[0].data.v?rows[0].data:null;renderRed();
-    }).catch(function(){renderRed()});
-  }
-  function renderRed(){
-    var d=redData,card=$('redCard');card.hidden=!d;$('redJump').hidden=!d;if(!d)return;
-    var now=Date.now(),viejo=now-d.at,ph=[],tot=0,gs=0,on=0;
-    // el principal: está bien si mandó datos hace menos de 5 min
-    var p=d.prin||{};ph.push({l:p.l||'A',n:p.n||'Teléfono principal',rol:'Principal',k:viejo<5*60000?'ok':viejo<15*60000?'av':'mal',h:viejo,app:p.app,caja:+p.caja||0,caj:p.caj,g:+p.g||0});
-    (d.cas||[]).forEach(function(c){var h=c.visto?d.at-c.visto:-1;ph.push({l:c.l,n:c.n||'Caseta '+c.l,rol:'Caseta'+(c.via==='bt'?' · Bluetooth':c.via==='wifi'?' · Wi-Fi':c.via==='puente'?' · a través de la caseta '+String(c.ru||'').split('').join(' y '):''),k:h<0?'mal':h<60000&&viejo<5*60000?'ok':h<10*60000?'av':'mal',h:h<0?-1:h+viejo,app:c.app,caja:+c.caja||0,caj:c.caj,g:+c.g||0})});
-    ph.forEach(function(x){tot+=x.caja;gs+=x.g;if(x.k==='ok')on++});
-    var t=$('redTot');t.innerHTML='';t.appendChild(el('b','',money(tot)));t.appendChild(el('span','','efectivo en todas las cajas · '+on+' de '+ph.length+' teléfonos en línea'+(gs?' · gastos ya restados: '+money(gs):'')));
-    var av=$('redAvs');av.innerHTML='';var avs=(d.av||[]).slice();
-    if(viejo>6*60000)avs.unshift({mal:1,t:'El teléfono principal no manda datos desde hace '+redHace(viejo),d:'Revisa que tenga la app abierta, internet y la nube conectada.'});
-    avs.forEach(function(a){var e=el('div','redAv'+(a.mal?' mal':''),a.t);if(a.d)e.appendChild(el('small','',a.d));av.appendChild(e)});
-    var L=$('redList');L.innerHTML='';
-    ph.forEach(function(x){var r=el('div','redPh');r.appendChild(el('span','st '+x.k));
-      var nm=el('div','nm');nm.appendChild(el('i','',x.l));nm.appendChild(document.createTextNode(x.n));r.appendChild(nm);
-      var cj=el('div','cj',money(x.caja));cj.appendChild(el('small','',x.g?'gastos '+money(x.g):'en caja'));r.appendChild(cj);
-      var est=x.h<0?'nunca se ha conectado':x.k==='ok'?'en línea':'conectado hace '+redHace(x.h);
-      r.appendChild(el('div','sub',x.rol+' · '+est+(x.caj?' · Cajero: '+x.caj:'')+(x.app?' · '+String(x.app).replace(/-/g,'\u2011'):'')));L.appendChild(r)});
-    $('redAt').textContent='Actualizado por el teléfono principal hace '+redHace(viejo)+'. La caja es el efectivo cobrado en cada teléfono desde su último corte, ya restados sus gastos.';
-  }
-  function demoRed(){var n=Date.now();return {v:1,at:n-40000,name:'Estacionamiento ejemplo',cap:60,dentro:34,
-    prin:{l:'A',n:'Entrada principal',app:'plus-26',caja:2350,caj:'Ana',g:120,pr:1},
-    cas:[{l:'B',n:'Salida norte',visto:n-50000,via:'wifi',app:'plus-26',caja:1780,caj:'Luis',g:0,pr:1},{l:'C',n:'Salida sur',visto:n-23*60000,via:'bt',app:'plus-24',caja:640,caj:'Marta',g:50,pr:0}],
-    av:[{mal:1,t:'La caseta C «Salida sur» no se conecta desde hace 23 min',d:'Lo que cobra se guarda en ese teléfono y llega al principal cuando se vuelva a conectar.'},{t:'La caseta C «Salida sur» tiene una versión vieja (plus-24); el principal tiene plus-26'},{t:'La caseta C «Salida sur» no tiene impresora configurada'}]}}
   function setLive(ok,txt){$('live').className='live'+(ok?' ok':'');$('liveTxt').textContent=txt}
   function age(){if(demo){setLive(true,'Ejemplo');return}if(!data)return;var s=Math.max(0,Math.round((Date.now()-data.at)/1000)),t=s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h';
     var stale=Date.now()-lastOk>50000;setLive(!stale&&s<3600,stale?'Sin conexión':'En vivo · hace '+t)}
@@ -600,8 +551,8 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
   // Se piden datos cada 20 s y solo mientras la página está a la vista: en otra pestaña o con la pantalla apagada
   // no se consulta nada (ahorra consultas a Supabase y datos del teléfono). Al volver se actualiza al instante.
   var EVERY=20000,running=false;
-  function start(){stop();running=true;if(document.hidden)return;fetchNow();fetchCuts();fetchRed();timer=setInterval(fetchNow,EVERY);tick=setInterval(age,1000);cutsTimer=setInterval(fetchCuts,60000);redTimer=setInterval(fetchRed,30000)}
-  function stop(){clearInterval(timer);clearInterval(tick);clearInterval(cutsTimer);clearInterval(redTimer);timer=tick=cutsTimer=redTimer=null}
+  function start(){stop();running=true;if(document.hidden)return;fetchNow();fetchCuts();timer=setInterval(fetchNow,EVERY);tick=setInterval(age,1000);cutsTimer=setInterval(fetchCuts,60000)}
+  function stop(){clearInterval(timer);clearInterval(tick);clearInterval(cutsTimer);timer=tick=cutsTimer=null}
 
   function showBoard(){$('login').hidden=true;$('board').hidden=false;setTimeout(admAuto,0)}
   // Eventos, pases y ajustes se ven directo en la página (sin botón «Abrir»)
@@ -1039,7 +990,7 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
     ajReq('PATCH','?device=eq.'+encodeURIComponent(ajDev())+'&ver=eq.'+v+'&estado=eq.pendiente',{estado:'sin cambios',updated_at:new Date().toISOString()},'return=minimal')
     .then(function(){ajSay('Envío cancelado: el teléfono se queda como estaba.');return ajLoad(true)}).catch(function(e){ajSay(ajErr(e),true)});
   };
-  $('demoBtn').onclick=function(){ajReset();demo=true;data=demoData();cutsData=demoCuts();redData=demoRed();showBoard();render();renderCuts();renderRed();age()};
+  $('demoBtn').onclick=function(){ajReset();demo=true;data=demoData();cutsData=demoCuts();showBoard();render();renderCuts();age()};
   $('refresh').onclick=function(){if(demo){data=demoData();render()}else{fetchNow();fetchCuts()}};
   $('logout').onclick=function(){ajReset();var c=ls();lsSet({url:c.url,key:c.key,email:c.email,dev:c.dev});demo=false;data=null;cutsData=null;$('cutsList').innerHTML='';showLogin('')};
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){per=+b.getAttribute('data-per');Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()}});
