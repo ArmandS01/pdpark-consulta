@@ -1,9 +1,9 @@
 {
- "code": 239,
- "version": "1.239",
- "fecha": "2026-12-26",
- "nota": "Aviso para hacer corte parcial cada $1,000 en efectivo (se puede desactivar). El PDF del corte aparece solo, con Imprimir, Enviar por WhatsApp y Guardar en el teléfono. Cada corte guardado tiene «Ver PDF». Textos de ayuda más cortos.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/lite/pd-park-lite.apk?v=239",
- "bytes": 3386589,
- "sha256": "b29b44f4405dfcaf1026f0ea3d021078fd1cd0a219ed309d5bb93cfb3ceb2670"
+ "code": 253,
+ "version": "1.253",
+ "fecha": "2026-12-29",
+ "nota": "Gastos en la caja (se restan en el corte), íconos nuevos de tipos de vehículo y respaldo en Documentos cada 3 horas.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/lite/pd-park-lite.apk?v=253",
+ "bytes": 3464581,
+ "sha256": "f8562e555f5816b9ba16e7e1869040b0543dd02235d1d19092dcfddedc29f5ea"
 }
