@@ -155,6 +155,11 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
       <h2>Ahora dentro</h2>
       <div class="hero"><div class="big"><span id="inside">0</span><small>vehículos</small></div></div>
       <div class="chips" id="insideTypes"></div>
+      <div class="grid g2" id="porBox" style="margin-top:12px" hidden>
+        <div class="kpi"><b id="porM">$0</b><span id="porL">Por cobrar si salen ahora</span></div>
+        <div class="kpi money"><b id="hoyT">$0</b><span>Hoy: cobrado + por cobrar</span></div>
+      </div>
+      <p class="note" id="porNote"></p>
     </section>
 
     <div class="grid g2" style="margin-top:14px">
@@ -403,7 +408,7 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
       var occ=[];for(h=0;h<24;h++){var x=Math.max(0,Math.round(14*Math.exp(-Math.pow((h-13)/4.2,2))*f+(h>=8&&h<=20?2:0)));occ.push(k===0&&h>new Date().getHours()?0:x)}
       var en=k===0?Math.round(ent*0.6):ent;var pn=(k%9===2)?2:((k%6===1)?1:0);days.push({s:d.getTime(),pen:pn*500,penN:pn,ent:en,sal:k===0?Math.round(sal*0.5):sal,veh:Math.round(sal*(k===0?0.5:1)*24),bat:Math.round(sal*0.5*3.5),types:{Auto:Math.round(en*0.72),Moto:Math.round(en*0.22),Camioneta:en-Math.round(en*0.72)-Math.round(en*0.22)},occ:occ});
     }
-    return {v:1,name:'Estacionamiento Centro',at:Date.now(),days:days,inside:9,insideTypes:{Auto:6,Moto:2,Camioneta:1},pens:{ok:4,ve:2,list:(function(){var D=86400000,t=Date.now();return [
+    return {v:1,name:'Estacionamiento Centro',at:Date.now(),days:days,inside:9,insideTypes:{Auto:6,Moto:2,Camioneta:1},por:{m:385,n:8,at:Date.now()-4*60000},pens:{ok:4,ve:2,list:(function(){var D=86400000,t=Date.now();return [
       {n:'Juan Pérez',pl:'ABC-123',k:'venc',u:t-3*D,pa:t-33*D,am:500},
       {n:'María López',pl:'XYZ-987',k:'nopay',u:0},
       {n:'Taller El Güero',pl:'JKL-456, MNO-321',k:'pron',u:t+2*D,pa:t-28*D,am:900,m:1,ins:1},
@@ -424,6 +429,13 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
     $('title').textContent=data.name||'PD Park';
     $('inside').textContent=data.inside||0;
     var it=$('insideTypes');it.innerHTML='';Object.keys(data.insideTypes||{}).forEach(function(k){var c=document.createElement('span');c.className='chip';c.textContent=k+' '+data.insideTypes[k];it.appendChild(c)});
+    // Por cobrar: lo que pagarían los vehículos que siguen dentro si salieran ahora (lo calcula el teléfono con sus tarifas)
+    var pb=$('porBox'),pn=$('porNote');
+    if(data.por){var hoyC=(today.veh||0)+(today.bat||0),pt=new Date(data.por.at||data.at);
+      pb.hidden=false;$('porM').textContent=money(data.por.m||0);$('hoyT').textContent=money(hoyC+(data.por.m||0));
+      $('porL').textContent='Por cobrar si salen ahora'+(data.por.n?' ('+data.por.n+(data.por.n===1?' vehículo':' vehículos')+')':'');
+      pn.textContent='Calculado a las '+pt.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+' con las tarifas y las horas que ya pasaron. Se actualiza cada 10 minutos.';}
+    else{pb.hidden=true;pn.textContent=(data.inside?'Para ver lo que va por cobrar de los vehículos dentro, actualiza PD Park en el teléfono a la versión más reciente.':'')}
     $('moneyLbl').textContent=(per===1?'Recaudado hoy':'Recaudado en '+per+' días')+' (vehículos + baño)';
     $('money').textContent=money(m.veh+m.bat);$('veh').textContent=money(m.veh);$('ent').textContent=m.ent;$('sal').textContent=m.sal;$('bat').textContent=money(m.bat);
     var y=all[all.length-2],dl=$('delta');
