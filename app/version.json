@@ -1,9 +1,9 @@
 {
- "code": 252,
- "version": "1.252",
+ "code": 254,
+ "version": "1.254",
  "fecha": "2026-12-29",
- "nota": "Gastos en la caja (se restan en el corte), Respaldos y Nube en menús separados, íconos nuevos de tipos de vehículo, boleto todo el día con hora límite y respaldo en Documentos cada 3 horas.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=252",
+ "nota": "Antes de actualizar, la app hace un respaldo forzado (copia en el teléfono, archivo en Documentos › PD-Park y nube). Botón de gastos más claro y tipos de vehículo que ya no se salen del botón.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=254",
  "bytes": 3480965,
- "sha256": "3774cd99abb9ea0fe5bb7ecb66358f4437a04ee2c0321b4a085b97e6edb3e8b4"
+ "sha256": "d107e731b421af0958f461068399d844a1754b6db4d11e8d67498aab84ded612"
 }
