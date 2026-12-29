@@ -1,9 +1,9 @@
 {
- "code": 240,
- "version": "1.240",
- "fecha": "2026-12-27",
- "nota": "Al hacer el corte total termina el turno del cajero y el siguiente entra con su nombre y NIP. En los eventos se puede elegir cobrar al entrar: el boleto sale PAGADO y a la salida ya no se cobra.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=240",
- "bytes": 3394781,
- "sha256": "4a820e38a3518c73c72e523eb73281a7741c7c2b2c6968bdf5247c6e729ba221"
+ "code": 252,
+ "version": "1.252",
+ "fecha": "2026-12-29",
+ "nota": "Gastos en la caja (se restan en el corte), Respaldos y Nube en menús separados, íconos nuevos de tipos de vehículo, boleto todo el día con hora límite y respaldo en Documentos cada 3 horas.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=252",
+ "bytes": 3480965,
+ "sha256": "3774cd99abb9ea0fe5bb7ecb66358f4437a04ee2c0321b4a085b97e6edb3e8b4"
 }
