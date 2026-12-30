@@ -112,6 +112,7 @@ textarea{font:16px var(--font);padding:8px 12px;border:1.5px solid var(--line);b
 .jump{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.jump a{flex:1 1 auto;text-align:center;padding:10px 12px;border:1.5px solid var(--line,#ccc);border-radius:999px;text-decoration:none;color:inherit;font-weight:600;font-size:14px}
 .ajgrp{border:1px solid var(--line,#ccc);border-radius:12px;padding:0 12px;margin:10px 0}.ajgrp>summary{cursor:pointer;font-weight:700;padding:12px 0;list-style:none}.ajgrp>summary::after{content:" ›";float:right}.ajgrp[open]>summary::after{content:" ⌄"}.ajgrp[open]{padding-bottom:12px}
 html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
+.cutMas{margin-top:10px;border:1px dashed var(--line,#ccc);border-radius:12px;padding:4px 10px}.cutMas>summary{cursor:pointer;font-weight:700;padding:10px 2px;color:var(--g2,#0e7a4e);list-style:none}.cutMas>summary::-webkit-details-marker{display:none}.cutMas>summary::after{content:' ›'}.cutMas[open]>summary::after{content:' ⌄'}
 </style>
 
 </head><body>
@@ -317,7 +318,7 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
 
     <section class="card" style="margin-top:14px" id="cutSec">
       <h2>Cortes</h2>
-      <p class="note" id="cutsNote" style="margin-top:0">Los últimos 30 cortes. Toca uno para ver el reporte; los extendidos traen el detalle de cada vehículo.</p>
+      <p class="note" id="cutsNote" style="margin-top:0">Los últimos 5 cortes; los anteriores (hasta 30) están abajo. Toca uno para ver el reporte.</p>
       <div class="links" style="margin:0 0 12px">
         <button class="btn" type="button" id="cutXlsx">Respaldar cortes en Excel</button>
         <button class="btn ghost" type="button" id="cutShare" hidden>Compartir o guardar en Drive…</button>
@@ -496,11 +497,13 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
       {at:n-3*3600000,from:n-86400000,partial:true,title:'Corte del día (parcial)',total:420,inside:7,rows:[['Salidas','18'],['Vehículos','$380.00'],['Baño','$40.00']]}];
   }
   function renderCuts(){
-    var box=$('cutsList');box.innerHTML='';
+    var box=$('cutsList'),abiertos={};box.querySelectorAll('details[data-k]').forEach(function(x){if(x.open)abiertos[x.dataset.k]=1});box.innerHTML='';
     var list=(cutsData||[]).slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
     if(!list.length){box.appendChild(el('p','note','Todavía no hay cortes. Aparecen aquí cuando se hace un corte en PD Park (con "Enviar estadísticas en vivo" activado).'));return}
-    list.forEach(function(c){
-      var d=el('details','cut'),s=el('summary');
+    // Se ven los últimos 5; los demás quedan en «Ver cortes anteriores» (se recuerda si estaba abierto)
+    var mas=null;if(list.length>5){mas=el('details','cutMas');mas.dataset.k='mas';if(abiertos.mas)mas.open=true;var ms=el('summary');ms.appendChild(el('span',null,'Ver los '+(list.length-5)+' cortes anteriores'));mas.appendChild(ms)}
+    list.forEach(function(c,ix){
+      var d=el('details','cut'),s=el('summary');d.dataset.k=String(c.at||ix);if(abiertos[d.dataset.k])d.open=true;
       s.appendChild(el('span',null,c.title||('Corte '+(c.partial?'parcial':'total'))));
       s.appendChild(el('b',null,money(c.total||0)));
       s.appendChild(el('small',null,fdt(c.at)+(c.detail&&c.detail.length?' · '+c.detail.length+' vehículos':'')));
@@ -522,8 +525,9 @@ html{scroll-behavior:smooth}section.card{scroll-margin-top:12px}
           d.appendChild(r);
         });
       }else if(c.detailCut){d.appendChild(el('p','note','El detalle de este corte no se envió porque era muy grande. Consúltalo en el teléfono.'))}
-      box.appendChild(d);
+      (ix<5||!mas?box:mas).appendChild(d);
     });
+    if(mas)box.appendChild(mas);
   }
   function fetchCuts(){
     var c=ls();if(demo||!c.rt)return Promise.resolve();
