@@ -1,9 +1,9 @@
 {
- "code": 254,
- "version": "1.254",
- "fecha": "2026-12-29",
- "nota": "Antes de actualizar, la app hace un respaldo forzado (copia en el teléfono, archivo en Documentos › PD-Park y nube). Botón de gastos más claro y tipos de vehículo que ya no se salen del botón.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=254",
+ "code": 256,
+ "version": "1.256",
+ "fecha": "2026-12-30",
+ "nota": "El botón «Respaldar ahora» del aviso de respaldo ahora respalda ahí mismo y dice el resultado; si Android no deja guardar en Documentos, abre Compartir.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=256",
  "bytes": 3480965,
- "sha256": "d107e731b421af0958f461068399d844a1754b6db4d11e8d67498aab84ded612"
+ "sha256": "d5af37edba65a2a00a04890b6a620e4690767f68eaa9dc05ad257bed4a7faa8e"
 }
