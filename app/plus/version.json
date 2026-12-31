@@ -1,9 +1,9 @@
 {
- "code": 25,
- "version": "plus-25",
- "fecha": "2026-12-28",
- "nota": "Entrada rápida de eventos (un toque y sale el boleto, ya cobrado si se cobra al entrar), letras de las casetas automáticas, menú de Varios teléfonos más corto, nueva pantalla de Sonidos y avisos, respaldos en una sola pantalla y ajustes del administrador obligatorios.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/plus/pd-park-plus.apk?v=25",
- "bytes": 4073719,
- "sha256": "407a23da373e47b236e3a2d42a0c0085e465a9abcc28b45acc52073a4b8fd708"
+ "code": 31,
+ "version": "plus-31",
+ "fecha": "2026-12-31",
+ "nota": "Más espacio para eventos grandes (almacenamiento interno), «Por cobrar» en la página de consulta, textos más cortos en Varios teléfonos y opción para quitar casetas desvinculadas.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/plus/pd-park-plus.apk?v=31",
+ "bytes": 4118775,
+ "sha256": "9e5db5adaa1b52b1708abc7534a98ff9db255cb5fd622c7b63b9ad3de9a9bf04"
 }
