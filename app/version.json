@@ -1,9 +1,9 @@
 {
- "code": 257,
- "version": "1.257",
+ "code": 258,
+ "version": "1.258",
  "fecha": "2026-12-31",
- "nota": "La página de consulta ahora muestra cuánto pagarían los vehículos que siguen dentro si salieran ahora («Por cobrar»), y se actualiza cada 10 minutos.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=257",
+ "nota": "El asistente flotante ya no tapa botones: la pantalla deja espacio abajo para Mercado Pago, la vista previa del boleto y «Borrar datos».",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=258",
  "bytes": 3480965,
- "sha256": "1c24933c51c62d8f282e772d15a2707795270f4cae2f960a0e91f9363ab8772c"
+ "sha256": "f916e7bfe179135c8ea3ec3c12cf4dc01cf0d22e9104d2ae04d00126696e48f3"
 }
