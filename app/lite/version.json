@@ -1,9 +1,9 @@
 {
- "code": 255,
- "version": "1.255",
- "fecha": "2026-12-29",
- "nota": "Antes de actualizar, la app hace un respaldo forzado (copia en el teléfono y archivo en Documentos › PD-Park). Botón de gastos más claro y tipos de vehículo que ya no se salen del botón.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/lite/pd-park-lite.apk?v=255",
+ "code": 260,
+ "version": "1.260",
+ "fecha": "2027-01-01",
+ "nota": "Los boletos de entrada y salida ahora llevan el año en la fecha (por ejemplo: 01 ene 2027, 22:50).",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/lite/pd-park-lite.apk?v=260",
  "bytes": 3464581,
- "sha256": "118c03ef5e8c39fdb6fd589f7ed37fe0eebfa7d4ce1c02f5cfad95f662834fcd"
+ "sha256": "eade54da5e3d623d6a7df94d9649597b206c1376fc4b755772f26b2c6d1188c4"
 }
