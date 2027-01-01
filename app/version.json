@@ -1,9 +1,9 @@
 {
- "code": 258,
- "version": "1.258",
- "fecha": "2026-12-31",
- "nota": "El asistente flotante ya no tapa botones: la pantalla deja espacio abajo para Mercado Pago, la vista previa del boleto y «Borrar datos».",
- "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=258",
+ "code": 259,
+ "version": "1.259",
+ "fecha": "2027-01-01",
+ "nota": "Los boletos de entrada y salida ahora llevan el año en la fecha (por ejemplo: 01 ene 2027, 22:50).",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/pd-park.apk?v=259",
  "bytes": 3480965,
- "sha256": "f916e7bfe179135c8ea3ec3c12cf4dc01cf0d22e9104d2ae04d00126696e48f3"
+ "sha256": "4905c84f6850d1982931c09bb49ca2e5a0c34727a1ee6acbe7e8f986e9389f44"
 }
