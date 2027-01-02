@@ -1,9 +1,9 @@
 {
- "code": 31,
- "version": "plus-31",
- "fecha": "2026-12-31",
- "nota": "Más espacio para eventos grandes (almacenamiento interno), «Por cobrar» en la página de consulta, textos más cortos en Varios teléfonos y opción para quitar casetas desvinculadas.",
- "apk": "https://armands01.github.io/pdpark-consulta/app/plus/pd-park-plus.apk?v=31",
+ "code": 34,
+ "version": "plus-34",
+ "fecha": "2027-01-02",
+ "nota": "Los boletos ahora muestran el año en la fecha, el asistente de Varios teléfonos es más compacto (una línea cuando todo está conectado), se arregló la lista de casetas desvinculadas y las cámaras LPR leen más formatos de placa.",
+ "apk": "https://armands01.github.io/pdpark-consulta/app/plus/pd-park-plus.apk?v=34",
  "bytes": 4118775,
- "sha256": "9e5db5adaa1b52b1708abc7534a98ff9db255cb5fd622c7b63b9ad3de9a9bf04"
+ "sha256": "f4eba80b4c58f546c09130f5e71c4ecb07b8565708d2136a338109f02125d610"
 }
